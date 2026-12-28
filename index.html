@@ -12,13 +12,14 @@ h2{font-size:clamp(23px,3.2vh,28px);font-weight:500;line-height:1.3;letter-spaci
 @media(min-width:600px){main{min-height:min(870px,100svh);border-radius:34px;margin:max(0px,calc(50svh - 435px)) auto}}
 @media(max-height:730px){#orb{min-height:180px}canvas{width:48vh}.topic{margin-top:18px}main{padding-top:12px;padding-bottom:12px}}
 
-[hidden]{display:none!important}#voices,textarea{width:100%;font-size:16px}textarea{font-family:inherit;color:white;border:1px solid #ffffff30;background:#ffffff09;line-height:1.4;border-radius:16px;resize:vertical;padding:12px;margin:10px 0 0}
+[hidden]{display:none!important}#subject{overflow-wrap:anywhere;min-width:0}.topic svg{flex-shrink:0}#voices,textarea{width:100%;font-size:16px}textarea{font-family:inherit;color:white;border:1px solid #ffffff30;background:#ffffff09;line-height:1.4;border-radius:16px;resize:vertical;padding:12px;margin:10px 0 0}
 #status{font-size:14px;min-height:22px;color:#ffcaaf}#next{width:auto}#mic,#next{margin-top:5px;min-height:53px}#next:not([hidden]){flex:1.5}#mic:has(+ #next:not([hidden])){flex:1;background:#ffffff12;color:white}
 main:has(textarea) #orb,main:has(#review) #orb{min-height:130px}
 main:has(textarea) canvas,main:has(#review) canvas{width:min(100%,39svh)}
 #review{text-align:left;overflow-wrap:anywhere}#review p{color:#ffceb9;margin-top:8px;font-size:15px}#review div{margin-top:5px}
 @media(max-height:750px){h2{font-size:21px;margin:8px 0}.tools{margin:8px 0}.bare{margin-top:2px}}
-input{width:100%;padding:12px;background:#ffffff09;color:white;font:inherit;border:1px solid #ffffff40;border-radius:12px}button:disabled{opacity:.55}details{font-size:15px;white-space:pre-line;background:#ffffff08;padding:10px 14px;border-radius:16px;text-align:left;color:#ffceb9;line-height:1.5;margin:10px 0;overflow-wrap:anywhere}summary{cursor:pointer}h2{overflow-wrap:anywhere}</style>
+input{width:100%;padding:12px;background:#ffffff09;color:white;font:inherit;border:1px solid #ffffff40;border-radius:12px}button:disabled{opacity:.55}details{font-size:15px;white-space:pre-line;background:#ffffff08;padding:10px 14px;border-radius:16px;text-align:left;color:#ffceb9;line-height:1.5;margin:10px 0;overflow-wrap:anywhere}summary{cursor:pointer}h2{overflow-wrap:anywhere}#callControls{display:flex;gap:7px;margin:6px auto;align-items:stretch}#callControls button{flex:1;font-size:15px;padding:8px}#callControls select{font-size:16px;padding:6px;max-width:42%}#callMode[aria-pressed=true]{color:#a7eddc;border-color:#a7eddc80}main:has(#callMode) canvas{width:min(95%,34svh)}main:has(#callMode) #orb{min-height:110px}main:has(#callMode) h2{font-size:21px;margin:8px auto}main:has(#callMode) .tools{margin:8px auto}main:has(#callMode) textarea{margin-top:4px}main:has(#callMode) .bare{margin-top:0}main:has(#callMode[aria-pressed=true]) #mic{background:#332c39;color:#fff}
+</style>
 <main><header><strong id="logo"></strong><button aria-label="Настройки" id="settings" onclick="prefs()"></button></header><div id="orb"><canvas width="840" height="840"></canvas></div><section></section></main><dialog></dialog>
 <script>
 const icons={wave:'M2 10v4M7 6v12M12 2v20M17 7v10M22 10v4',set:'M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0',sun:'M3 18h18M7 21h10M6 15a6 6 0 1 1 12 0M12 2v3M4 6l2 2M20 6l-2 2M1 13h2m18 0h2',plane:'M2 12L22 2l-8 20-3-9-9-1M11 13L22 2',film:'M3 4h18v16H3zM7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4',right:'M9 6l6 6-6 6',play:'M7 4l12 8-12 8Z',close:'M6 6l12 12M6 18L18 6',repeat:'M3 11a9 9 0 1 1 2 7M3 4v7h7',mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 11v1a7 7 0 0 0 14 0v-1M12 19v3'}
@@ -49,7 +50,7 @@ async function requestAlex(url,key,turns,ctrl){
 function connection(){
  if(active||pending)return
  stopAll()
- modal('Подключение','<p>Алекс будет получать текст последних шести пар реплик через твою функцию в Яндекс Облаке и GigaChat. Аудио в GigaChat не передаётся.</p><form id="connect"><label for="url">Ссылка на функцию</label><input id="url" type="url" placeholder="https://functions.yandexcloud.net/…" required><label for="pin">Личный код Out Loud</label><input id="pin" type="password" autocomplete="off" placeholder="APP_CODE" required><p>Код хранится до конца сеанса вкладки. Никогда не вводи здесь ключ GigaChat.</p><button class="primary" id="check">Проверить и подключить</button></form><p id="result" role="status"></p><button class="bare" onclick="disconnect()">Оставить практику без ИИ</button>')
+ modal('Подключение','<p>Выбранная тема и текст последних шести пар реплик передаются через твою функцию в Яндекс Облаке и GigaChat. Аудио в GigaChat не передаётся.</p><form id="connect"><label for="url">Ссылка на функцию</label><input id="url" type="url" placeholder="https://functions.yandexcloud.net/…" required><label for="pin">Личный код Out Loud</label><input id="pin" type="password" autocomplete="off" placeholder="APP_CODE" required><p>Код хранится до конца сеанса вкладки. Никогда не вводи здесь ключ GigaChat.</p><button class="primary" id="check">Проверить и подключить</button></form><p id="result" role="status"></p><button class="bare" onclick="disconnect()">Отключить и забыть адрес</button>')
  $('url').value=server
  $('connect').onsubmit=async e=>{
  e.preventDefault()
@@ -84,12 +85,59 @@ async function sendTurn(a){
  answers.push(a);feedback.push(data.feedback?.trim()||localNotes(a).join('\n'));turn++
  questions[turn]=[data.reply,data.translation||'Перевод недоступен',data.hint||'I think…']
  ask()
- }catch(err){if(ctrl===pending)statusText(err.message)}
+ }catch(err){if(ctrl===pending)pauseCall(err.message)}
  finally{if(ctrl===pending){pending=null;settings.disabled=false;btns.forEach(el=>el.disabled=false)}}
 }
-function home(){active=false;stopAll();answers=[];d.close();section.innerHTML='<h1>Let’s talk</h1><div class="tag">Alex · A2 → B1'+(code?' · GigaChat':'')+'</div><button class="wide topic" aria-label="Выбрать тему" onclick="choose()"><span class="pic">'+icon(topics[n][0])+'</span><span>'+topics[n][1]+'</span>'+icon('right')+'</button><button class="primary" onclick="start()">'+icon('mic')+'Начать разговор</button><button class="bare" onclick="play()">'+icon('play')+'Послушать Алекса</button>'}
+let subject='',lastSeed=''
+const ideas=['a funny misunderstanding','what pets might say','a tiny invention that would improve daily life','an unexpected friendship','an unusual café','a song tied to a memory','living without a phone for a day','a childhood ambition','a mysterious gift','a skill you could learn overnight','a time machine with one button','an unusual local tradition','a surprising food combination','the ideal neighbour','a city made for walking','a dream job for one day']
+const angles=['a small dilemma','a surprising comparison','an imaginary situation','a friendly debate','a personal preference','a sensory detail']
+function pick(list,except){const choices=list.filter(x=>x!==except);return choices[Math.floor(Math.random()*choices.length)]}
+function home(){
+ calling=false
+ active=false;stopAll();answers=[];d.close()
+ section.innerHTML='<h1>Let’s talk</h1><div class="tag"></div><button class="wide topic" aria-label="Выбрать тему" onclick="choose()">'+icon('wave')+'<span id="subject"></span>'+icon('right')+'</button><button class="primary" onclick="start()">'+icon('mic')+'Начать разговор</button><button class="bare" onclick="practiceMenu()">Упражнения без ИИ</button>'
+ $('subject').textContent=subject||'Алекс предложит тему'
+ statusText('')
+}
+function choose(){
+ modal('О чём поговорим?', '<form id="chooseTopic"><input id="customTopic" maxlength="160" placeholder="Например, психология кошек" aria-label="Своя тема" required><button class="primary">Выбрать тему</button></form><button class="wide" onclick="subject=\'\';home()">Алекс предложит тему</button>'+topics.map((t,i)=>'<button class="wide" onclick="subject=topics['+i+'][1];home()">'+icon(t[0])+t[1]+'</button>').join(''))
+ $('customTopic').value=subject
+ $('chooseTopic').onsubmit=e=>{e.preventDefault();subject=$('customTopic').value.trim();home()}
+}
+function practiceMenu(){
+ modal('Упражнения без ИИ','<p>По три готовых вопроса в каждом упражнении.</p>'+topics.map((t,i)=>'<button class="wide" onclick="n='+i+';d.close();start(true)">'+icon(t[0])+t[1]+'</button>').join(''))
+}
+function cancelOpening(){
+ pending?.abort();pending=null;settings.disabled=false;home()
+}
+async function start(drill=false){
+ if(pending)return
+ if(!drill&&(!server||!code)){connection();return}
+ stopAll()
+ online=!drill;feedback=[];active=true;turn=0;answers=[];questions=[]
+ if(drill){questions=[topics[n].slice(2,5),...follow[n]];ask();return}
+ const ctrl=pending=new AbortController()
+ settings.disabled=true
+ section.innerHTML='<div class="tag">Alex · GigaChat</div><h2 role="status">Алекс начинает разговор…</h2><button class="bare" onclick="cancelOpening()">Отменить</button>'
+ try{
+ try{lastSeed=localStorage.getItem('alexLastSeed')||lastSeed}catch{}
+ const seed=subject?pick(angles,lastSeed):pick(ideas,lastSeed)
+ const theme=subject?subject+' (angle: '+seed+')':seed
+ const intro='Start a fresh English conversation about '+theme+'. Open with a vivid, concrete thought and one short, specific question for me. Do not introduce yourself, repeat this request, or ask generic questions about weekends, travel destinations or favorite movies.'
+ const data=await requestAlex(server,code,[['What shall we explore together?',intro]],ctrl)
+ if(pending!==ctrl)return
+ lastSeed=seed
+ try{localStorage.setItem('alexLastSeed',seed)}catch{}
+ questions=[[data.reply,data.translation||'Перевод недоступен',data.hint||'I think…']]
+ ask()
+ }catch(err){
+ if(pending!==ctrl)return
+ active=false
+ section.innerHTML='<h2>Не удалось начать разговор</h2><p role="alert"></p><button class="primary" onclick="start()">Повторить</button><button class="bare" onclick="connection()">Настроить GigaChat</button><button class="bare" onclick="home()">На главную</button>'
+ section.querySelector('p').textContent=err.message
+ }finally{if(pending===ctrl){pending=null;settings.disabled=false}}
+}
 function modal(title,body){d.innerHTML='<header>'+title+'<button aria-label="Закрыть" onclick="d.close()">'+icon('close')+'</button></header>'+body;d.showModal()}
-function choose(){modal('О чём поговорим?',topics.map((t,i)=>'<button class="wide" onclick="n='+i+';home()">'+icon(t[0])+t[1]+(n===i?' ✓':'')+'</button>').join(''))}
 const $=id=>document.getElementById(id)
 const synth=window.speechSynthesis, Recognition=window.SpeechRecognition||window.webkitSpeechRecognition
 let selected='',rec=null,speaking=false,seq=0,turn=0,answers=[],questions=[]
@@ -105,6 +153,7 @@ function fill(){
 }
 synth?.addEventListener('voiceschanged',fill)
 function prefs(){
+ calling=false
  stopAll()
  modal('Голос Алекса','<label for="voices">Английские голоса</label><select id="voices" onchange="stopAll();selected=this.value;savePrefs()"></select><label>Темп речи<select onchange="stopAll();speed=+this.value;savePrefs()">'+[.75,.9,1,1.1].map(s=>'<option '+(s===speed?'selected':'')+' value="'+s+'">'+s+'×</option>').join('')+'</select></label><button class="primary" onclick="play(true)">'+icon('play')+'Проверить голос</button><p id="preview" role="status"></p><small>Список зависит от устройства. Попробуй Alex или Daniel, если они доступны. Если озвучка недоступна, первый вопрос прозвучит в записи.</small><p>Служба распознавания браузера может обрабатывать речь в облаке. Out Loud не сохраняет аудио.</p>')
  if(!active){
@@ -118,23 +167,27 @@ d.addEventListener('close',()=>{if(d.querySelector('#voices'))silence();d.innerH
 function statusText(text){
  if(d.open&&$('preview'))$('preview').textContent=text
  else if($('status'))$('status').textContent=text
- else if(!active&&section.querySelector('.tag'))section.querySelector('.tag').textContent=text||('Alex · A2 → B1'+(code?' · GigaChat':''))
+ else if(!active&&section.querySelector('.tag'))section.querySelector('.tag').textContent=text||(code?'Alex · GigaChat · A2 → B1':server?'Введи код для GigaChat':'GigaChat не подключён')
 }
 function silence(){
- seq++;speaking=false;voice.pause();synth?.cancel();statusText('')
+ clearTimeout(playTimer);seq++;speaking=false;voice.pause();synth?.cancel();statusText('')
 }
-function cancelMic(){
- if(rec){const r=rec;rec=null;$('answer').readOnly=false;r.abort();refresh()}
- if($('mic'))refresh()
-}
-function stopAll(){cancelMic();silence()}
+function stopAll(){stopCapture();silence()}
 function play(sample=false){
  stopAll()
  const token=seq
- const finish=(msg='')=>{if(token===seq){speaking=false;statusText(msg)}}
+ const finish=(msg='')=>{
+ if(token!==seq)return
+ clearTimeout(playTimer);speaking=false;statusText(msg)
+ if(calling&&!sample&&active){
+ if(msg)return pauseCall(msg)
+ playTimer=setTimeout(()=>{if(token===seq&&calling&&!document.hidden)listen()},480)
+ }
+ }
+ if(calling)playTimer=setTimeout(()=>{if(token===seq)pauseCall('Нажми «Повторить» для озвучки.')},7500)
  function fallback(){
  if(token!==seq)return
- if(active&&turn>0&&!sample)return finish('Озвучка недоступна. Прочитай вопрос на экране.')
+ if(active&&(online||turn>0)&&!sample)return finish('Для озвучки нажми «Повторить».')
  statusText('Алекс · запись')
  voice.src=clips[n][0];voice.playbackRate=speed
  voice.onended=()=>finish()
@@ -145,7 +198,7 @@ function play(sample=false){
  const v=preferred(english())
  if(v)u.voice=v
  u.lang=v?.lang||'en-US';u.rate=speed
- u.onstart=()=>{if(token===seq){speaking=true;statusText('Алекс говорит')}}
+ u.onstart=()=>{if(token===seq){clearTimeout(playTimer);speaking=true;statusText('Алекс говорит')}}
  u.onend=()=>finish();u.onerror=fallback
  try{synth.speak(u)}catch{fallback()}
 }
@@ -164,14 +217,9 @@ function localNotes(a){
  ]
  return rules.filter(([pattern])=>pattern.test(a)).map(([,note])=>note)
 }
-function start(){
- online=!!(code&&server);feedback=[];active=true;turn=0;answers=[];questions=[topics[n].slice(2,5)]
- if(!online)questions.push(...follow[n])
- ask()
-}
 function ask(){
  stopAll()
- section.innerHTML='<div class="tag">'+(online?'Alex · GigaChat':'Практика без ИИ · '+(turn+1)+' / 3')+'</div><h2 lang="en"></h2><div class="tools"><button aria-label="Повторить" onclick="play()">'+icon('repeat')+'</button><button onclick="hint(1)">Перевод</button><button onclick="hint(2)">Подсказка</button></div><p id="hint"></p><textarea lang="en" aria-label="Твой ответ" id="answer" rows="2" maxlength="1600" placeholder="Ответь голосом или напиши…" oninput="refresh()"></textarea><p id="status" role="status"></p><div class="row"><button id="mic" class="primary" onclick="listen()">'+icon('mic')+'Ответить голосом</button><button class="primary" id="next" hidden onclick="nextTurn()">'+(online?'Отправить':turn===2?'Итоги':'Далее')+icon('right')+'</button></div><button class="bare" onclick="endSession()">Завершить разговор</button>'
+ section.innerHTML='<div class="tag">'+(online?'Alex · GigaChat':'Практика без ИИ · '+(turn+1)+' / 3')+'</div><h2 lang="en"></h2><div class="tools"><button aria-label="Повторить" onclick="play()">'+icon('repeat')+'</button><button onclick="hint(1)">Перевод</button><button onclick="hint(2)">Подсказка</button></div><p id="hint"></p><textarea lang="en" aria-label="Твой ответ" id="answer" rows="2" maxlength="1600" placeholder="Ответь голосом или напиши…" oninput="refresh()"></textarea><p id="status" role="status"></p><div class="row"><button id="mic" class="primary" onclick="calling?pauseCall():listen()">'+icon('mic')+'Ответить голосом</button><button class="primary" id="next" hidden onclick="nextTurn()">'+(online?'Отправить':turn===2?'Итоги':'Далее')+icon('right')+'</button></div><button class="bare" onclick="endSession()">Завершить разговор</button>'
  section.querySelector('h2').textContent=questions[turn][0]
  if(online&&feedback[turn-1]){
  const box=document.createElement('details')
@@ -179,46 +227,154 @@ function ask(){
  box.innerHTML='<summary>Разбор твоей фразы</summary>'
  box.append(feedback[turn-1]);$('hint').after(box)
  }
+ callControls()
  window.scrollTo(0,0)
- play()
+ if(!document.hidden)play()
 }
 function hint(i){const el=$('hint'),msg=questions[turn][i];el.textContent=el.textContent===msg?'':msg}
+let calling=false,listening=false,delay=5,session=0,restartTimer,quietTimer,stallTimer,playTimer,listenTimer
+try{const saved=+localStorage.getItem('alexPause');if([3,5,8].includes(saved))delay=saved}catch{}
+function callControls(){
+ if(!online)return
+ const controls=document.createElement('div')
+ controls.id='callControls'
+ controls.innerHTML='<button id="callMode" onclick="toggleCall()"></button><select id="delay" aria-label="Пауза до отправки">'+[3,5,8].map(x=>'<option value="'+x+'">Пауза '+x+' с</option>').join('')+'</select>'
+ $('status').after(controls)
+ $('delay').value=delay
+ $('delay').onchange=e=>{
+ delay=+e.target.value
+ try{localStorage.setItem('alexPause',delay)}catch{}
+ if(listening)arm()
+ }
+ refresh()
+}
 function refresh(){
+ if(!$('answer'))return
  const has=!!$('answer').value.trim()
- $('next').hidden=!has||!!rec
- $('mic').innerHTML=rec?'Остановить':icon('mic')+(has?'Ещё':'Ответить голосом')
+ $('next').hidden=!has||listening||calling
+ $('mic').innerHTML=calling?'Пауза':listening?'Остановить':icon('mic')+(has?'Ещё':'Ответить голосом')
+ if($('callMode')){
+ $('callMode').textContent=calling?'Звонок · автоотправка':'Включить звонок'
+ $('callMode').setAttribute('aria-pressed',String(calling))
+ }
+}
+let lastActivity=0,unsettled=false,emptyRestarts=0,stopping=false
+function stopCapture(){
+ session++;listening=false;stopping=false
+ clearTimeout(restartTimer);clearTimeout(quietTimer);clearTimeout(stallTimer);clearTimeout(listenTimer)
+ const r=rec;rec=null
+ if(r)try{r.abort()}catch{}
+ if($('answer')){$('answer').readOnly=false;refresh()}
+}
+function pauseCall(message='Пауза. Текст сохранён в поле ответа.'){
+ calling=false;stopAll();statusText(message)
+}
+function toggleCall(){
+ if(calling)return pauseCall()
+ if(pending)return
+ calling=true
+ stopAll()
+ listen()
+}
+function arm(){
+ clearTimeout(quietTimer)
+ if(!calling||!listening||stopping||unsettled||!$('answer').value.trim())return
+ const id=session
+ const extra=/\b(and|but|because|so|or|if|when|to|the|a|an|with|um|uh)[.,…!? ]*$/i.test($('answer').value)?2500:0
+ const ms=Math.max(0,lastActivity+delay*1000+extra-Date.now())
+ statusText('Слушаю · отправка после паузы')
+ quietTimer=setTimeout(()=>{
+ if(session!==id||!calling||document.hidden||unsettled)return
+ finishCapture()
+ },ms)
+}
+function finishCapture(){
+ if(stopping)return
+ stopping=true;clearTimeout(quietTimer);clearTimeout(restartTimer)
+ if(!rec)return collected()
+ statusText('Завершаю распознавание…')
+ const id=session
+ clearTimeout(stallTimer)
+ stallTimer=setTimeout(()=>{if(id===session)pauseCall('Проверь текст. Микрофон не ответил.')},3500)
+ try{rec.stop()}catch{pauseCall('Проверь текст и продолжи.')}
+}
+function collected(){
+ const text=$('answer').value.trim()
+ stopCapture()
+ if(text.length>1600)return pauseCall('Длинная фраза. Сократи ответ до 1600 символов.')
+ if(calling&&text&&!document.hidden)return nextTurn()
+ statusText(text?'Проверь текст перед отправкой.':'Попробуй ещё раз.')
 }
 function listen(){
- if(rec){rec.stop();statusText('Распознаю…');return}
+ if(calling&&listening)return pauseCall()
+ if(listening)return finishCapture()
+ if(pending||document.hidden||!active)return
  silence()
- const box=$('answer'),base=box.value.trim()
+ const box=$('answer')
  if(!Recognition||!window.isSecureContext){
- statusText('Используй диктовку на английской клавиатуре или открой сайт в Safari по HTTPS.');box.focus();return
+ pauseCall('Используй диктовку на английской клавиатуре в Safari.');box.focus();return
  }
- let r
+ const id=++session
+ listening=true;lastActivity=Date.now();emptyRestarts=0;unsettled=false;stopping=false
+ box.readOnly=true;refresh()
+ statusText('Включаю микрофон…')
+ function begin(){
+ if(id!==session||document.hidden||stopping)return
+ let r,got=false
+ const base=box.value.trim()
  try{
- r=new Recognition();rec=r;r.lang='en-US';r.interimResults=true;r.continuous=false
- refresh();box.readOnly=true;statusText('Включаю микрофон…')
- const done=msg=>{if(rec!==r)return;rec=null;box.readOnly=false;refresh();statusText(msg)}
- r.onstart=()=>{if(rec===r)statusText('Слушаю…')}
- r.onresult=e=>{
- if(rec!==r)return
- box.value=[base,...Array.from(e.results,x=>x[0].transcript.trim())].filter(Boolean).join(' ')
- box.scrollTop=box.scrollHeight
+ r=new Recognition();rec=r;r.lang='en-US';r.interimResults=true;r.continuous=true
+ const live=()=>id===session&&rec===r
+ function activity(partial){
+ if(!live()||stopping)return
+ lastActivity=Date.now();unsettled=partial
+ clearTimeout(stallTimer)
+ if(partial){
+ statusText('Слушаю…')
+ stallTimer=setTimeout(()=>{if(live())pauseCall('Распознавание задержалось. Проверь текст.')},20000)
  }
- r.onerror=e=>done(({'not-allowed':'Разреши микрофон и распознавание речи в Safari.','no-speech':'Не расслышал. Попробуй ещё раз.','network':'Проверь интернет или используй диктовку.'})[e.error]||'Попробуй диктовку на клавиатуре.')
- r.onend=()=>done(box.value.trim()===base?'Попробуй ещё раз или введи ответ.':'Проверь текст перед продолжением.')
+ arm()
+ }
+ r.onstart=()=>{if(live()&&!stopping){statusText('Слушаю…');arm()}}
+ r.onspeechstart=()=>activity(true)
+ r.onspeechend=()=>activity(false)
+ r.onresult=e=>{
+ if(!live()||!e.results.length)return
+ const parts=Array.from(e.results,x=>x[0].transcript.trim()).filter(Boolean)
+ if(!parts.length)return
+ got=true;emptyRestarts=0
+ box.value=[base,...parts].filter(Boolean).join(' ')
+ box.scrollTop=box.scrollHeight
+ activity(e.results[e.results.length-1].isFinal===false)
+ if(box.value.length>1600)pauseCall('Сократи ответ до 1600 символов.')
+ }
+ r.onerror=e=>{
+ if(!live()||e.error==='no-speech')return
+ pauseCall(({'not-allowed':'Разреши микрофон и распознавание речи в Safari.','network':'Проверь интернет или используй диктовку.','audio-capture':'Проверь доступ к микрофону.'})[e.error]||'Микрофон остановлен. Нажми ещё раз или используй диктовку.')
+ }
+ r.onend=()=>{
+ if(!live())return
+ rec=null;clearTimeout(stallTimer)
+ if(stopping)return collected()
+ if(!got&&++emptyRestarts>=4)return pauseCall('Пауза. Нажми кнопку, чтобы продолжить.')
+ if(unsettled){unsettled=false;lastActivity=Date.now()}
+ arm()
+ restartTimer=setTimeout(begin,220)
+ }
  r.start()
- }catch{rec=null;box.readOnly=false;refresh();statusText('Используй диктовку на клавиатуре.')}
+ }catch{pauseCall('Safari остановил микрофон. Нажми ещё раз или используй диктовку.')}
+ }
+ begin()
 }
 function nextTurn(){
  const a=$('answer').value.trim()
- if(!a||rec)return
+ if(!a||listening||a.length>1600)return
  if(online)return sendTurn(a)
  answers.push(a);turn++
  if(turn<3)ask();else summary()
 }
 function endSession(){
+ calling=false
  pending?.abort();pending=null;settings.disabled=false
  stopAll()
  if($('answer').value.trim())answers.push($('answer').value.trim())
@@ -237,7 +393,7 @@ function summary(){
  $('review').append(item)
  })
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAll()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){calling=false;stopAll();if(active)statusText('На паузе · микрофон выключен')}})
 home()
 </script>
 <script>
@@ -245,7 +401,7 @@ const ctx=document.querySelector('canvas').getContext('2d'),{sin,cos,PI}=Math,re
 let last=-50,amp=0
 function draw(ms){
 requestAnimationFrame(draw);if(ms-last<33||reduce&&last>=0)return;last=ms
-amp+=((speaking ? .42+.28*sin(ms*.016):voice.paused?0:(clips[n][1][Math.floor(voice.currentTime*25)]||0)/100)-amp)*.43
+amp+=((listening ? .26+.12*sin(ms*.01):speaking ? .42+.28*sin(ms*.016):voice.paused?0:(clips[n][1][Math.floor(voice.currentTime*25)]||0)/100)-amp)*.43
 let t=ms*.00065,c=ctx
 c.setTransform(2,0,0,2,420,420);c.clearRect(-210,-210,420,420)
 c.globalCompositeOperation='source-over'
