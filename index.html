@@ -19,7 +19,7 @@ main:has(textarea) canvas,main:has(#review) canvas{width:min(100%,39svh)}
 #review{text-align:left;overflow-wrap:anywhere}#review p{color:#ffceb9;margin-top:8px;font-size:15px}#review div{margin-top:5px}
 @media(max-height:750px){h2{font-size:21px;margin:8px 0}.tools{margin:8px 0}.bare{margin-top:2px}}
 input{width:100%;padding:12px;background:#ffffff09;color:white;font:inherit;border:1px solid #ffffff40;border-radius:12px}button:disabled{opacity:.55}details{font-size:15px;white-space:pre-line;background:#ffffff08;padding:10px 14px;border-radius:16px;text-align:left;color:#ffceb9;line-height:1.5;margin:10px 0;overflow-wrap:anywhere}summary{cursor:pointer}h2{overflow-wrap:anywhere}#callControls{display:flex;gap:7px;margin:6px auto;align-items:stretch}#callControls button{flex:1;font-size:15px;padding:8px}#callControls select{font-size:16px;padding:6px;max-width:42%}#callMode[aria-pressed=true]{color:#a7eddc;border-color:#a7eddc80}main:has(#callMode) canvas{width:min(95%,34svh)}main:has(#callMode) #orb{min-height:110px}main:has(#callMode) h2{font-size:21px;margin:8px auto}main:has(#callMode) .tools{margin:8px auto}main:has(#callMode) textarea{margin-top:4px}main:has(#callMode) .bare{margin-top:0}main:has(#callMode[aria-pressed=true]) #mic{background:#332c39;color:#fff}
-</style>
+#models{margin:14px 0;padding-bottom:12px;border-bottom:1px solid #ffffff20;color:#d7d4e5}#engine{width:100%;margin-bottom:8px}#models label{color:white;margin:8px 0}#models small{display:block;font-size:14px}#reloadModels{min-height:40px;padding:6px;margin:3px auto 0;color:#ffc1ab}</style>
 <main><header><strong id="logo"></strong><button aria-label="Настройки" id="settings" onclick="prefs()"></button></header><div id="orb"><canvas width="840" height="840"></canvas></div><section></section></main><dialog></dialog>
 <script>
 const icons={wave:'M2 10v4M7 6v12M12 2v20M17 7v10M22 10v4',set:'M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0',sun:'M3 18h18M7 21h10M6 15a6 6 0 1 1 12 0M12 2v3M4 6l2 2M20 6l-2 2M1 13h2m18 0h2',plane:'M2 12L22 2l-8 20-3-9-9-1M11 13L22 2',film:'M3 4h18v16H3zM7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4',right:'M9 6l6 6-6 6',play:'M7 4l12 8-12 8Z',close:'M6 6l12 12M6 18L18 6',repeat:'M3 11a9 9 0 1 1 2 7M3 4v7h7',mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 11v1a7 7 0 0 0 14 0v-1M12 19v3'}
@@ -33,15 +33,72 @@ logo.innerHTML=icon('wave')+'Out Loud'
 settings.innerHTML=icon('set')
 let server='',code='',online=false,feedback=[],pending=null
 try{server=localStorage.getItem('alexServer')||'';code=sessionStorage.getItem('alexCode')||''}catch{}
-const errors={setup:'Проверь GIGA_KEY и APP_CODE в облаке.',code:'Проверь код Out Loud.',busy:'Алекс занят. Повтори через несколько секунд.',access:'Нет доступа к модели. Проверь тариф.',oauth:'Проверь ключ авторизации GigaChat для физлиц.',model:'Нет подходящей модели. Проверь MODEL в функции.',format:'Не удалось разобрать ответ. Попробуй ещё раз.',tls:'Сервер не смог проверить сертификат GigaChat.',quota:'Проверь баланс токенов.',provider:'GigaChat не ответил. Повтори позже.'}
+let choice='',catalog=null,defaultModel='',lastReply='',modelHistory=[]
+function loadChoice(){
+ choice=''
+ try{if(server)choice=localStorage.getItem('alexModel:'+server)||''}catch{}
+}
+loadChoice()
+function modelName(id){
+ return ({'GigaChat-3-Ultra':'GigaChat 3 Ultra','GigaChat-2':'GigaChat 2 Lite','GigaChat':'GigaChat Lite'})[id]||id.replaceAll('-',' ')
+}
+function rememberCatalog(info){
+ defaultModel=info.model
+ catalog=Array.isArray(info.models)?info.models.filter(v=>typeof v==='string'&&/^GigaChat[-a-zA-Z0-9]*$/.test(v)):[]
+}
+function modelPanel(){
+ const panel=document.createElement('div')
+ panel.id='models'
+ d.querySelector('header').after(panel)
+ if(!code){panel.textContent='Выбор модели появится после подключения GigaChat.';return}
+ panel.innerHTML='<label for="engine">Модель GigaChat</label><select id="engine" disabled></select><small id="modelNote" role="status"></small><button class="bare" id="reloadModels">Обновить список</button>'
+ const engine=$('engine'),note=$('modelNote'),reload=$('reloadModels')
+ function show(){
+ const ids=catalog||[]
+ engine.replaceChildren(new Option('Авто · '+modelName(defaultModel||'GigaChat'),''))
+ const unique=new Set()
+ for(const id of [...ids].sort((a,b)=>rank(b)-rank(a))){
+ const name=modelName(id)
+ if(!unique.has(name))engine.add(new Option(name,id))
+ unique.add(name)
+ }
+ if(choice&&!ids.includes(choice))engine.add(new Option(modelName(choice)+' · недоступна',choice))
+ engine.value=choice
+ engine.disabled=!ids.length&&!choice
+ note.textContent=choice&&!ids.includes(choice)?'Модель недоступна. Выбери другую или «Авто».':!ids.length?'Для выбора модели обнови функцию в Яндекс Облаке до Alex-v3 и нажми «Обновить список».':(active?'Выбор действует со следующего ответа. ':'Выбор сохранится на этом устройстве. ')+(ids.some(x=>x.includes('Ultra'))?'':'Ultra отсутствует в списке API.')
+ }
+ function rank(id){return id.includes('Ultra')?4:id.includes('Max')?3:id.includes('Pro')?2:1}
+ engine.onchange=()=>{
+ choice=engine.value
+ try{localStorage.setItem('alexModel:'+server,choice)}catch{}
+ show()
+ if(!active)statusText('')
+ }
+ reload.onclick=async()=>{
+ const url=server,key=code
+ engine.disabled=reload.disabled=true
+ note.textContent='Загружаю модели…'
+ try{
+ const info=await requestAlex(url,key,[],new AbortController())
+ if(!panel.isConnected||server!==url||code!==key)return
+ rememberCatalog(info);show()
+ }catch(err){note.textContent=err.message;engine.disabled=!catalog?.length&&!choice}
+ finally{reload.disabled=false}
+ }
+ if(catalog===null||!catalog.length)reload.click()
+ else show()
+}
+const errors={setup:'Проверь GIGA_KEY и APP_CODE в облаке.',code:'Проверь код Out Loud.',busy:'Алекс занят. Повтори через несколько секунд.',access:'Нет доступа к модели. Проверь тариф.',oauth:'Проверь ключ авторизации GigaChat для физлиц.',model:'Модель недоступна. Выбери другую в настройках.',format:'Не удалось разобрать ответ. Попробуй ещё раз.',tls:'Сервер не смог проверить сертификат GigaChat.',quota:'Проверь баланс токенов.',provider:'GigaChat не ответил. Повтори позже.'}
 async function requestAlex(url,key,turns,ctrl){
  if(!/^https:\/\/functions\.yandexcloud\.net\/[a-z0-9_-]{10,64}$/i.test(url))throw Error('Вставь HTTPS-ссылку на функцию Яндекс Облака.')
  if(!/^[!-~]{20,128}$/.test(key))throw Error('Введи отдельный код Out Loud от 20 символов латиницей без пробелов.')
  const timer=setTimeout(()=>ctrl.abort(),39000)
  try{
- const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Out-Loud':key},body:JSON.stringify({turns}),signal:ctrl.signal,redirect:'error',credentials:'omit',referrerPolicy:'no-referrer'})
+ const requested=turns.length?choice:""
+ const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Out-Loud':key},body:JSON.stringify({turns,model:requested}),signal:ctrl.signal,redirect:'error',credentials:'omit',referrerPolicy:'no-referrer'})
  const data=await res.json()
  if(!res.ok||!(turns.length?data.reply:data.model))throw Error(errors[data.error]||'Проверь доступ к функции и её настройки.')
+ if(requested&&data.model!==requested)throw Error('Модель не подтверждена. Обнови функцию до Alex-v3 или выбери «Авто».')
  return data
  }catch(e){if(e.name==='AbortError')throw Error('Время ожидания истекло. Попробуй снова.')
  if(e instanceof TypeError||e instanceof SyntaxError)throw Error('Проверь интернет, адрес и публичный доступ к функции.')
@@ -60,14 +117,14 @@ function connection(){
  try{
  const info=await requestAlex(url,key,[],new AbortController())
  if(!btn.isConnected||!d.open)return
- server=url;code=key
+ server=url;code=key;loadChoice();rememberCatalog(info)
  try{localStorage.setItem('alexServer',server);sessionStorage.setItem('alexCode',code)}catch{}
- home();statusText('Подключено · '+info.model)
+ home()
  }catch(err){output.textContent=err.message}finally{btn.disabled=false}
  }
 }
 function disconnect(){
- code='';server=''
+ code='';server='';catalog=null;defaultModel='';choice=''
  try{sessionStorage.removeItem('alexCode');localStorage.removeItem('alexServer')}catch{}
  home()
 }
@@ -82,6 +139,8 @@ async function sendTurn(a){
  try{
  const data=await requestAlex(server,code,turns,ctrl)
  if(ctrl!==pending)return
+ lastReply=data.reported||data.model||defaultModel||'GigaChat · Авто'
+ modelHistory.push(lastReply)
  answers.push(a);feedback.push(data.feedback?.trim()||localNotes(a).join('\n'));turn++
  questions[turn]=[data.reply,data.translation||'Перевод недоступен',data.hint||'I think…']
  ask()
@@ -114,7 +173,7 @@ async function start(drill=false){
  if(pending)return
  if(!drill&&(!server||!code)){connection();return}
  stopAll()
- online=!drill;feedback=[];active=true;turn=0;answers=[];questions=[]
+ online=!drill;lastReply='';modelHistory=[];feedback=[];active=true;turn=0;answers=[];questions=[]
  if(drill){questions=[topics[n].slice(2,5),...follow[n]];ask();return}
  const ctrl=pending=new AbortController()
  settings.disabled=true
@@ -128,6 +187,7 @@ async function start(drill=false){
  if(pending!==ctrl)return
  lastSeed=seed
  try{localStorage.setItem('alexLastSeed',seed)}catch{}
+ lastReply=data.reported||data.model||defaultModel||'GigaChat · Авто'
  questions=[[data.reply,data.translation||'Перевод недоступен',data.hint||'I think…']]
  ask()
  }catch(err){
@@ -155,19 +215,20 @@ synth?.addEventListener('voiceschanged',fill)
 function prefs(){
  calling=false
  stopAll()
- modal('Голос Алекса','<label for="voices">Английские голоса</label><select id="voices" onchange="stopAll();selected=this.value;savePrefs()"></select><label>Темп речи<select onchange="stopAll();speed=+this.value;savePrefs()">'+[.75,.9,1,1.1].map(s=>'<option '+(s===speed?'selected':'')+' value="'+s+'">'+s+'×</option>').join('')+'</select></label><button class="primary" onclick="play(true)">'+icon('play')+'Проверить голос</button><p id="preview" role="status"></p><small>Список зависит от устройства. Попробуй Alex или Daniel, если они доступны. Если озвучка недоступна, первый вопрос прозвучит в записи.</small><p>Служба распознавания браузера может обрабатывать речь в облаке. Out Loud не сохраняет аудио.</p>')
+ modal('Настройки','<label for="voices">Английские голоса</label><select id="voices" onchange="stopAll();selected=this.value;savePrefs()"></select><label>Темп речи<select onchange="stopAll();speed=+this.value;savePrefs()">'+[.75,.9,1,1.1].map(s=>'<option '+(s===speed?'selected':'')+' value="'+s+'">'+s+'×</option>').join('')+'</select></label><button class="primary" onclick="play(true)">'+icon('play')+'Проверить голос</button><p id="preview" role="status"></p><small>Список зависит от устройства. Попробуй Alex или Daniel, если они доступны. Если озвучка недоступна, первый вопрос прозвучит в записи.</small><p>Служба распознавания браузера может обрабатывать речь в облаке. Out Loud не сохраняет аудио.</p>')
  if(!active){
  const btn=document.createElement('button')
  btn.className='wide';btn.textContent=code?'GigaChat · Управление':'Подключить GigaChat';btn.onclick=connection
  d.querySelector('header').after(btn)
  }
+ if(!active||online)modelPanel()
  fill()
 }
 d.addEventListener('close',()=>{if(d.querySelector('#voices'))silence();d.innerHTML=''})
 function statusText(text){
  if(d.open&&$('preview'))$('preview').textContent=text
  else if($('status'))$('status').textContent=text
- else if(!active&&section.querySelector('.tag'))section.querySelector('.tag').textContent=text||(code?'Alex · GigaChat · A2 → B1':server?'Введи код для GigaChat':'GigaChat не подключён')
+ else if(!active&&section.querySelector('.tag'))section.querySelector('.tag').textContent=text||(code?'Alex · '+modelName(choice||defaultModel||'GigaChat · Авто'):server?'Введи код для GigaChat':'GigaChat не подключён')
 }
 function silence(){
  clearTimeout(playTimer);seq++;speaking=false;voice.pause();synth?.cancel();statusText('')
@@ -220,6 +281,7 @@ function localNotes(a){
 function ask(){
  stopAll()
  section.innerHTML='<div class="tag">'+(online?'Alex · GigaChat':'Практика без ИИ · '+(turn+1)+' / 3')+'</div><h2 lang="en"></h2><div class="tools"><button aria-label="Повторить" onclick="play()">'+icon('repeat')+'</button><button onclick="hint(1)">Перевод</button><button onclick="hint(2)">Подсказка</button></div><p id="hint"></p><textarea lang="en" aria-label="Твой ответ" id="answer" rows="2" maxlength="1600" placeholder="Ответь голосом или напиши…" oninput="refresh()"></textarea><p id="status" role="status"></p><div class="row"><button id="mic" class="primary" onclick="calling?pauseCall():listen()">'+icon('mic')+'Ответить голосом</button><button class="primary" id="next" hidden onclick="nextTurn()">'+(online?'Отправить':turn===2?'Итоги':'Далее')+icon('right')+'</button></div><button class="bare" onclick="endSession()">Завершить разговор</button>'
+ if(online)section.querySelector('.tag').textContent='Alex · '+modelName(lastReply)
  section.querySelector('h2').textContent=questions[turn][0]
  if(online&&feedback[turn-1]){
  const box=document.createElement('details')
@@ -388,6 +450,7 @@ function summary(){
  const q=document.createElement('small');q.textContent=questions[i][0];item.append(q)
  const line=document.createElement('div');line.textContent=a;item.append(line)
  if(online){
+ if(modelHistory[i]){const badge=document.createElement('small');badge.textContent='Разбор · '+modelName(modelHistory[i]);item.append(badge)}
  const tip=document.createElement('p');tip.textContent=feedback[i]??'Не отправлено';item.append(tip)
  }else for(const note of localNotes(a)){const tip=document.createElement('p');tip.textContent=note;item.append(tip)}
  $('review').append(item)
