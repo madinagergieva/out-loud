@@ -88,8 +88,8 @@ function modelPanel(){
  if(catalog===null||!catalog.length)reload.click()
  else show()
 }
-const errors={setup:'Проверь GIGA_KEY и APP_CODE в облаке.',code:'Проверь код Out Loud.',busy:'Алекс занят. Повтори через несколько секунд.',access:'Нет доступа к модели. Проверь тариф.',oauth:'Проверь ключ авторизации GigaChat для физлиц.',model:'Модель недоступна. Выбери другую в настройках.',format:'Не удалось разобрать ответ. Попробуй ещё раз.',tls:'Сервер не смог проверить сертификат GigaChat.',quota:'Проверь баланс токенов.',provider:'GigaChat не ответил. Повтори позже.'}
-async function requestAlex(url,key,turns,ctrl){
+const errors={setup:'Проверь GIGA_KEY и APP_CODE в облаке.',code:'Проверь код Out Loud.',busy:'Алекс занят. Повтори через несколько секунд.',access:'Нет доступа к модели. Проверь тариф.',oauth:'Проверь ключ авторизации GigaChat для физлиц.',model:'Модель недоступна. Выбери другую в настройках.',filtered:'GigaChat отклонил запрос. Попробуй переформулировать фразу.',format:'Не удалось прочитать ответ Алекса. Попробуй ещё раз.',tls:'Сервер не смог проверить сертификат GigaChat.',quota:'Проверь баланс токенов.',provider:'GigaChat не ответил. Повтори позже.'}
+async function requestAlex(url,key,turns,ctrl,retry=true){
  if(!/^https:\/\/functions\.yandexcloud\.net\/[a-z0-9_-]{10,64}$/i.test(url))throw Error('Вставь HTTPS-ссылку на функцию Яндекс Облака.')
  if(!/^[!-~]{20,128}$/.test(key))throw Error('Введи отдельный код Out Loud от 20 символов латиницей без пробелов.')
  const timer=setTimeout(()=>ctrl.abort(),39000)
@@ -97,6 +97,14 @@ async function requestAlex(url,key,turns,ctrl){
  const requested=turns.length?choice:""
  const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Out-Loud':key},body:JSON.stringify({turns,model:requested}),signal:ctrl.signal,redirect:'error',credentials:'omit',referrerPolicy:'no-referrer'})
  const data=await res.json()
+ if(data.error==='format'&&turns.length){
+   if(!retry)throw Error(active&&document.querySelector('section textarea')?'Не удалось прочитать ответ Алекса. Твой текст остался в поле. Нажми «Отправить».':errors.format)
+   clearTimeout(timer)
+   if(!ctrl.signal.aborted)statusText('Запрашиваю ответ Алекса ещё раз…')
+   await new Promise(resolve=>setTimeout(resolve,1250))
+   ctrl.signal.throwIfAborted()
+   return requestAlex(url,key,turns,ctrl,false)
+ }
  if(!res.ok||!(turns.length?data.reply:data.model))throw Error(errors[data.error]||'Проверь доступ к функции и её настройки.')
  if(requested&&data.model!==requested)throw Error('Модель не подтверждена. Обнови функцию до Alex-v3 или выбери «Авто».')
  return data
