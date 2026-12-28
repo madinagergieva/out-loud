@@ -18,7 +18,7 @@ main:has(textarea) #orb,main:has(#review) #orb{min-height:130px}
 main:has(textarea) canvas,main:has(#review) canvas{width:min(100%,39svh)}
 #review{text-align:left;overflow-wrap:anywhere}#review p{color:#ffceb9;margin-top:8px;font-size:15px}#review div{margin-top:5px}
 @media(max-height:750px){h2{font-size:21px;margin:8px 0}.tools{margin:8px 0}.bare{margin-top:2px}}
-input{width:100%;padding:12px;background:#ffffff09;color:white;font:inherit;border:1px solid #ffffff40;border-radius:12px}button:disabled{opacity:.55}details{color:#ffceb9;line-height:1.5;margin:10px 0;overflow-wrap:anywhere}summary{cursor:pointer}h2{overflow-wrap:anywhere}</style>
+input{width:100%;padding:12px;background:#ffffff09;color:white;font:inherit;border:1px solid #ffffff40;border-radius:12px}button:disabled{opacity:.55}details{font-size:15px;white-space:pre-line;background:#ffffff08;padding:10px 14px;border-radius:16px;text-align:left;color:#ffceb9;line-height:1.5;margin:10px 0;overflow-wrap:anywhere}summary{cursor:pointer}h2{overflow-wrap:anywhere}</style>
 <main><header><strong id="logo"></strong><button aria-label="Настройки" id="settings" onclick="prefs()"></button></header><div id="orb"><canvas width="840" height="840"></canvas></div><section></section></main><dialog></dialog>
 <script>
 const icons={wave:'M2 10v4M7 6v12M12 2v20M17 7v10M22 10v4',set:'M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0',sun:'M3 18h18M7 21h10M6 15a6 6 0 1 1 12 0M12 2v3M4 6l2 2M20 6l-2 2M1 13h2m18 0h2',plane:'M2 12L22 2l-8 20-3-9-9-1M11 13L22 2',film:'M3 4h18v16H3zM7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4',right:'M9 6l6 6-6 6',play:'M7 4l12 8-12 8Z',close:'M6 6l12 12M6 18L18 6',repeat:'M3 11a9 9 0 1 1 2 7M3 4v7h7',mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 11v1a7 7 0 0 0 14 0v-1M12 19v3'}
@@ -81,8 +81,8 @@ async function sendTurn(a){
  try{
  const data=await requestAlex(server,code,turns,ctrl)
  if(ctrl!==pending)return
- answers.push(a);feedback.push(data.feedback||'');turn++
- questions.push([data.reply,data.translation||'Перевод недоступен',data.hint||'I think…'])
+ answers.push(a);feedback.push(data.feedback?.trim()||localNotes(a).join('\n'));turn++
+ questions[turn]=[data.reply,data.translation||'Перевод недоступен',data.hint||'I think…']
  ask()
  }catch(err){if(ctrl===pending)statusText(err.message)}
  finally{if(ctrl===pending){pending=null;settings.disabled=false;btns.forEach(el=>el.disabled=false)}}
@@ -154,8 +154,19 @@ const follow=[
 [['What would you do on your first day there?','Что бы ты сделала там в первый день?','First, I’d…'],['Would you travel alone or with someone? Why?','Ты бы поехала одна или с кем-то? Почему?','I’d go with… because…']],
 [['What do you like about that movie?','Что тебе нравится в этом фильме?','I love the way…'],['Who would you recommend it to?','Кому бы ты его посоветовала?','I’d recommend it to…']]
 ]
+function localNotes(a){
+ const rules=[
+ [/\byesterday[,]? i go(?= (?:to|shopping|home|out|for|there|back)\b)/i,'Yesterday I went… · Для прошедшего времени используй went.'],
+ [/\b(we|they|you) was\b/i,'С we, they и you используй were.'],
+ [/\bbecause weather was\b/i,'О погоде в тот день скажи because the weather was…'],
+ [/\bi would to go\b/i,'I would go · После would слово to не нужно.'],
+ [/\bi love watch\b/i,'I love watching или I love to watch.']
+ ]
+ return rules.filter(([pattern])=>pattern.test(a)).map(([,note])=>note)
+}
 function start(){
- online=!!(code&&server);feedback=[];active=true;turn=0;answers=[];questions=[topics[n].slice(2,5),...follow[n]]
+ online=!!(code&&server);feedback=[];active=true;turn=0;answers=[];questions=[topics[n].slice(2,5)]
+ if(!online)questions.push(...follow[n])
  ask()
 }
 function ask(){
@@ -164,7 +175,8 @@ function ask(){
  section.querySelector('h2').textContent=questions[turn][0]
  if(online&&feedback[turn-1]){
  const box=document.createElement('details')
- box.innerHTML='<summary>Поправка Алекса</summary>'
+ box.open=true
+ box.innerHTML='<summary>Разбор твоей фразы</summary>'
  box.append(feedback[turn-1]);$('hint').after(box)
  }
  window.scrollTo(0,0)
@@ -221,13 +233,7 @@ function summary(){
  const line=document.createElement('div');line.textContent=a;item.append(line)
  if(online){
  const tip=document.createElement('p');tip.textContent=feedback[i]??'Не отправлено';item.append(tip)
- }else for(const [pattern,note] of [
- [/\byesterday[,]? i go\b/i,'Yesterday I went… · Для прошедшего времени используй went.'],
- [/\b(we|they|you) was\b/i,'С we, they и you используй were.'],
- [/\bbecause weather was\b/i,'О погоде в тот день скажи because the weather was…'],
- [/\bwould to go\b/i,'I would go · После would слово to не нужно.'],
- [/\bi love watch\b/i,'I love watching или I love to watch.']
- ])if(pattern.test(a)){const tip=document.createElement('p');tip.textContent=note;item.append(tip)}
+ }else for(const note of localNotes(a)){const tip=document.createElement('p');tip.textContent=note;item.append(tip)}
  $('review').append(item)
  })
 }
