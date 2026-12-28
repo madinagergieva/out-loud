@@ -18,7 +18,7 @@ main:has(textarea) #orb,main:has(#review) #orb{min-height:130px}
 main:has(textarea) canvas,main:has(#review) canvas{width:min(100%,39svh)}
 #review{text-align:left;overflow-wrap:anywhere}#review p{color:#ffceb9;margin-top:8px;font-size:15px}#review div{margin-top:5px}
 @media(max-height:750px){h2{font-size:21px;margin:8px 0}.tools{margin:8px 0}.bare{margin-top:2px}}
-</style>
+input{width:100%;padding:12px;background:#ffffff09;color:white;font:inherit;border:1px solid #ffffff40;border-radius:12px}button:disabled{opacity:.55}details{color:#ffceb9;line-height:1.5;margin:10px 0;overflow-wrap:anywhere}summary{cursor:pointer}h2{overflow-wrap:anywhere}</style>
 <main><header><strong id="logo"></strong><button aria-label="Настройки" id="settings" onclick="prefs()"></button></header><div id="orb"><canvas width="840" height="840"></canvas></div><section></section></main><dialog></dialog>
 <script>
 const icons={wave:'M2 10v4M7 6v12M12 2v20M17 7v10M22 10v4',set:'M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0',sun:'M3 18h18M7 21h10M6 15a6 6 0 1 1 12 0M12 2v3M4 6l2 2M20 6l-2 2M1 13h2m18 0h2',plane:'M2 12L22 2l-8 20-3-9-9-1M11 13L22 2',film:'M3 4h18v16H3zM7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4',right:'M9 6l6 6-6 6',play:'M7 4l12 8-12 8Z',close:'M6 6l12 12M6 18L18 6',repeat:'M3 11a9 9 0 1 1 2 7M3 4v7h7',mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 11v1a7 7 0 0 0 14 0v-1M12 19v3'}
@@ -30,7 +30,64 @@ let topics=[
 ['film','Любимое кино','What’s a movie you could watch again and again?','Какой фильм ты могла бы пересматривать снова и снова?','I never get tired of…','I love <em>watch</em> old comedies.','I love <b>watching</b> old comedies.','После love можно сказать watching или to watch. Здесь подходят оба варианта.','Which one makes you laugh the most?']]
 logo.innerHTML=icon('wave')+'Out Loud'
 settings.innerHTML=icon('set')
-function home(){active=false;stopAll();answers=[];d.close();section.innerHTML='<h1>Let’s talk</h1><div class="tag">Alex &nbsp;·&nbsp; A2 → B1</div><button class="wide topic" aria-label="Выбрать тему" onclick="choose()"><span class="pic">'+icon(topics[n][0])+'</span><span>'+topics[n][1]+'</span>'+icon('right')+'</button><button class="primary" onclick="start()">'+icon('mic')+'Начать разговор</button><button class="bare" onclick="play()">'+icon('play')+'Послушать Алекса</button>'}
+let server='',code='',online=false,feedback=[],pending=null
+try{server=localStorage.getItem('alexServer')||'';code=sessionStorage.getItem('alexCode')||''}catch{}
+const errors={setup:'Проверь GIGA_KEY и APP_CODE в облаке.',code:'Проверь код Out Loud.',busy:'Алекс занят. Повтори через несколько секунд.',access:'Нет доступа к модели. Проверь тариф.',oauth:'Проверь ключ авторизации GigaChat для физлиц.',model:'Нет подходящей модели. Проверь MODEL в функции.',format:'Не удалось разобрать ответ. Попробуй ещё раз.',tls:'Сервер не смог проверить сертификат GigaChat.',quota:'Проверь баланс токенов.',provider:'GigaChat не ответил. Повтори позже.'}
+async function requestAlex(url,key,turns,ctrl){
+ if(!/^https:\/\/functions\.yandexcloud\.net\/[a-z0-9_-]{10,64}$/i.test(url))throw Error('Вставь HTTPS-ссылку на функцию Яндекс Облака.')
+ if(!/^[!-~]{20,128}$/.test(key))throw Error('Введи отдельный код Out Loud от 20 символов латиницей без пробелов.')
+ const timer=setTimeout(()=>ctrl.abort(),39000)
+ try{
+ const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Out-Loud':key},body:JSON.stringify({turns}),signal:ctrl.signal,redirect:'error',credentials:'omit',referrerPolicy:'no-referrer'})
+ const data=await res.json()
+ if(!res.ok||!(turns.length?data.reply:data.model))throw Error(errors[data.error]||'Проверь доступ к функции и её настройки.')
+ return data
+ }catch(e){if(e.name==='AbortError')throw Error('Время ожидания истекло. Попробуй снова.')
+ if(e instanceof TypeError||e instanceof SyntaxError)throw Error('Проверь интернет, адрес и публичный доступ к функции.')
+ throw e}finally{clearTimeout(timer)}
+}
+function connection(){
+ if(active||pending)return
+ stopAll()
+ modal('Подключение','<p>Алекс будет получать текст последних шести пар реплик через твою функцию в Яндекс Облаке и GigaChat. Аудио в GigaChat не передаётся.</p><form id="connect"><label for="url">Ссылка на функцию</label><input id="url" type="url" placeholder="https://functions.yandexcloud.net/…" required><label for="pin">Личный код Out Loud</label><input id="pin" type="password" autocomplete="off" placeholder="APP_CODE" required><p>Код хранится до конца сеанса вкладки. Никогда не вводи здесь ключ GigaChat.</p><button class="primary" id="check">Проверить и подключить</button></form><p id="result" role="status"></p><button class="bare" onclick="disconnect()">Оставить практику без ИИ</button>')
+ $('url').value=server
+ $('connect').onsubmit=async e=>{
+ e.preventDefault()
+ const url=$('url').value.trim().replace(/\/$/,''),key=$('pin').value.trim()
+ const btn=$('check'),output=$('result')
+ btn.disabled=true;output.textContent='Проверяю доступ к моделям…'
+ try{
+ const info=await requestAlex(url,key,[],new AbortController())
+ if(!btn.isConnected||!d.open)return
+ server=url;code=key
+ try{localStorage.setItem('alexServer',server);sessionStorage.setItem('alexCode',code)}catch{}
+ home();statusText('Подключено · '+info.model)
+ }catch(err){output.textContent=err.message}finally{btn.disabled=false}
+ }
+}
+function disconnect(){
+ code='';server=''
+ try{sessionStorage.removeItem('alexCode');localStorage.removeItem('alexServer')}catch{}
+ home()
+}
+async function sendTurn(a){
+ if(pending)return
+ silence()
+ const ctrl=pending=new AbortController()
+ const btns=section.querySelectorAll('button:not(.bare),textarea')
+ btns.forEach(el=>el.disabled=true);settings.disabled=true
+ statusText('Алекс обдумывает ответ…')
+ const turns=[...answers,a].map((x,i)=>[questions[i][0],x]).slice(-6)
+ try{
+ const data=await requestAlex(server,code,turns,ctrl)
+ if(ctrl!==pending)return
+ answers.push(a);feedback.push(data.feedback||'');turn++
+ questions.push([data.reply,data.translation||'Перевод недоступен',data.hint||'I think…'])
+ ask()
+ }catch(err){if(ctrl===pending)statusText(err.message)}
+ finally{if(ctrl===pending){pending=null;settings.disabled=false;btns.forEach(el=>el.disabled=false)}}
+}
+function home(){active=false;stopAll();answers=[];d.close();section.innerHTML='<h1>Let’s talk</h1><div class="tag">Alex · A2 → B1'+(code?' · GigaChat':'')+'</div><button class="wide topic" aria-label="Выбрать тему" onclick="choose()"><span class="pic">'+icon(topics[n][0])+'</span><span>'+topics[n][1]+'</span>'+icon('right')+'</button><button class="primary" onclick="start()">'+icon('mic')+'Начать разговор</button><button class="bare" onclick="play()">'+icon('play')+'Послушать Алекса</button>'}
 function modal(title,body){d.innerHTML='<header>'+title+'<button aria-label="Закрыть" onclick="d.close()">'+icon('close')+'</button></header>'+body;d.showModal()}
 function choose(){modal('О чём поговорим?',topics.map((t,i)=>'<button class="wide" onclick="n='+i+';home()">'+icon(t[0])+t[1]+(n===i?' ✓':'')+'</button>').join(''))}
 const $=id=>document.getElementById(id)
@@ -49,14 +106,19 @@ function fill(){
 synth?.addEventListener('voiceschanged',fill)
 function prefs(){
  stopAll()
- modal('Голос Алекса','<label for="voices">Английские голоса</label><select id="voices" onchange="stopAll();selected=this.value;savePrefs()"></select><label>Темп речи<select onchange="stopAll();speed=+this.value;savePrefs()">'+[.75,.9,1,1.1].map(s=>'<option '+(s===speed?'selected':'')+' value="'+s+'">'+s+'×</option>').join('')+'</select></label><button class="primary" onclick="play(true)">'+icon('play')+'Проверить голос</button><p id="preview" role="status"></p><small>Список зависит от устройства. Попробуй Alex или Daniel, если они доступны. Если озвучка недоступна, первый вопрос прозвучит в записи.</small><p>Тренировка без ИИ. Служба распознавания браузера может обрабатывать речь в облаке. Out Loud не сохраняет аудио.</p>')
+ modal('Голос Алекса','<label for="voices">Английские голоса</label><select id="voices" onchange="stopAll();selected=this.value;savePrefs()"></select><label>Темп речи<select onchange="stopAll();speed=+this.value;savePrefs()">'+[.75,.9,1,1.1].map(s=>'<option '+(s===speed?'selected':'')+' value="'+s+'">'+s+'×</option>').join('')+'</select></label><button class="primary" onclick="play(true)">'+icon('play')+'Проверить голос</button><p id="preview" role="status"></p><small>Список зависит от устройства. Попробуй Alex или Daniel, если они доступны. Если озвучка недоступна, первый вопрос прозвучит в записи.</small><p>Служба распознавания браузера может обрабатывать речь в облаке. Out Loud не сохраняет аудио.</p>')
+ if(!active){
+ const btn=document.createElement('button')
+ btn.className='wide';btn.textContent=code?'GigaChat · Управление':'Подключить GigaChat';btn.onclick=connection
+ d.querySelector('header').after(btn)
+ }
  fill()
 }
 d.addEventListener('close',()=>{if(d.querySelector('#voices'))silence();d.innerHTML=''})
 function statusText(text){
  if(d.open&&$('preview'))$('preview').textContent=text
  else if($('status'))$('status').textContent=text
- else if(section.querySelector('.tag'))section.querySelector('.tag').textContent=text||'Alex · A2 → B1'
+ else if(!active&&section.querySelector('.tag'))section.querySelector('.tag').textContent=text||('Alex · A2 → B1'+(code?' · GigaChat':''))
 }
 function silence(){
  seq++;speaking=false;voice.pause();synth?.cancel();statusText('')
@@ -93,12 +155,19 @@ const follow=[
 [['What do you like about that movie?','Что тебе нравится в этом фильме?','I love the way…'],['Who would you recommend it to?','Кому бы ты его посоветовала?','I’d recommend it to…']]
 ]
 function start(){
- active=true;turn=0;answers=[];questions=[topics[n].slice(2,5),...follow[n]]
+ online=!!(code&&server);feedback=[];active=true;turn=0;answers=[];questions=[topics[n].slice(2,5),...follow[n]]
  ask()
 }
 function ask(){
  stopAll()
- section.innerHTML='<div class="tag">Практика без ИИ · '+(turn+1)+' / 3</div><h2 lang="en">'+questions[turn][0]+'</h2><div class="tools"><button aria-label="Повторить" onclick="play()">'+icon('repeat')+'</button><button onclick="hint(1)">Перевод</button><button onclick="hint(2)">Подсказка</button></div><p id="hint"></p><textarea lang="en" aria-label="Твой ответ" id="answer" rows="2" maxlength="1600" placeholder="Ответь голосом или напиши…" oninput="refresh()"></textarea><p id="status" role="status"></p><div class="row"><button id="mic" class="primary" onclick="listen()">'+icon('mic')+'Ответить голосом</button><button class="primary" id="next" hidden onclick="nextTurn()">'+(turn===2?'Итоги':'Далее')+icon('right')+'</button></div><button class="bare" onclick="endSession()">Завершить разговор</button>'
+ section.innerHTML='<div class="tag">'+(online?'Alex · GigaChat':'Практика без ИИ · '+(turn+1)+' / 3')+'</div><h2 lang="en"></h2><div class="tools"><button aria-label="Повторить" onclick="play()">'+icon('repeat')+'</button><button onclick="hint(1)">Перевод</button><button onclick="hint(2)">Подсказка</button></div><p id="hint"></p><textarea lang="en" aria-label="Твой ответ" id="answer" rows="2" maxlength="1600" placeholder="Ответь голосом или напиши…" oninput="refresh()"></textarea><p id="status" role="status"></p><div class="row"><button id="mic" class="primary" onclick="listen()">'+icon('mic')+'Ответить голосом</button><button class="primary" id="next" hidden onclick="nextTurn()">'+(online?'Отправить':turn===2?'Итоги':'Далее')+icon('right')+'</button></div><button class="bare" onclick="endSession()">Завершить разговор</button>'
+ section.querySelector('h2').textContent=questions[turn][0]
+ if(online&&feedback[turn-1]){
+ const box=document.createElement('details')
+ box.innerHTML='<summary>Поправка Алекса</summary>'
+ box.append(feedback[turn-1]);$('hint').after(box)
+ }
+ window.scrollTo(0,0)
  play()
 }
 function hint(i){const el=$('hint'),msg=questions[turn][i];el.textContent=el.textContent===msg?'':msg}
@@ -133,22 +202,26 @@ function listen(){
 function nextTurn(){
  const a=$('answer').value.trim()
  if(!a||rec)return
+ if(online)return sendTurn(a)
  answers.push(a);turn++
  if(turn<3)ask();else summary()
 }
 function endSession(){
+ pending?.abort();pending=null;settings.disabled=false
  stopAll()
  if($('answer').value.trim())answers.push($('answer').value.trim())
  if(answers.length)summary();else home()
 }
 function summary(){
  stopAll();active=false
- section.innerHTML='<h2>Твои ответы</h2><p>Локальная проверка нескольких правил</p><div id="review"></div><button class="primary" onclick="home()">На главную</button>'
+ section.innerHTML='<h2>Твои ответы</h2><p>'+(online?'Замечания Алекса по ходу разговора':'Локальная проверка нескольких правил')+'</p><div id="review"></div><button class="primary" onclick="home()">На главную</button>'
  answers.forEach((a,i)=>{
  const item=document.createElement('article')
  const q=document.createElement('small');q.textContent=questions[i][0];item.append(q)
  const line=document.createElement('div');line.textContent=a;item.append(line)
- for(const [pattern,note] of [
+ if(online){
+ const tip=document.createElement('p');tip.textContent=feedback[i]??'Не отправлено';item.append(tip)
+ }else for(const [pattern,note] of [
  [/\byesterday[,]? i go\b/i,'Yesterday I went… · Для прошедшего времени используй went.'],
  [/\b(we|they|you) was\b/i,'С we, they и you используй were.'],
  [/\bbecause weather was\b/i,'О погоде в тот день скажи because the weather was…'],
