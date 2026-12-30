@@ -33,6 +33,7 @@ logo.innerHTML=icon('wave')+'Out Loud'
 settings.innerHTML=icon('set')
 let server='',code='',online=false,feedback=[],pending=null
 try{server=localStorage.getItem('alexServer')||'';code=sessionStorage.getItem('alexCode')||''}catch{}
+const DEEP='deepseek/deepseek-v4-flash'
 let choice='',catalog=null,defaultModel='',lastReply='',modelHistory=[]
 function loadChoice(){
  choice=''
@@ -40,18 +41,19 @@ function loadChoice(){
 }
 loadChoice()
 function modelName(id){
+ if(id===DEEP)return 'DeepSeek V4 Flash'
  return ({'GigaChat-3-Ultra':'GigaChat 3 Ultra','GigaChat-2':'GigaChat 2 Lite','GigaChat':'GigaChat Lite'})[id]||id.replaceAll('-',' ')
 }
 function rememberCatalog(info){
  defaultModel=info.model
- catalog=Array.isArray(info.models)?info.models.filter(v=>typeof v==='string'&&/^GigaChat[-a-zA-Z0-9]*$/.test(v)):[]
+ catalog=Array.isArray(info.models)?info.models.filter(v=>typeof v==='string'&&(v===DEEP||/^GigaChat[-a-zA-Z0-9]*$/.test(v))):[]
 }
 function modelPanel(){
  const panel=document.createElement('div')
  panel.id='models'
  d.querySelector('header').after(panel)
- if(!code){panel.textContent='Выбор модели появится после подключения GigaChat.';return}
- panel.innerHTML='<label for="engine">Модель GigaChat</label><select id="engine" disabled></select><small id="modelNote" role="status"></small><button class="bare" id="reloadModels">Обновить список</button>'
+ if(!code){panel.textContent='Выбор модели появится после подключения к облаку.';return}
+ panel.innerHTML='<label for="engine">Модель Алекса</label><select id="engine" disabled></select><small id="modelNote" role="status"></small><button class="bare" id="reloadModels">Обновить список</button>'
  const engine=$('engine'),note=$('modelNote'),reload=$('reloadModels')
  function show(){
  const ids=catalog||[]
@@ -59,16 +61,19 @@ function modelPanel(){
  const unique=new Set()
  for(const id of [...ids].sort((a,b)=>rank(b)-rank(a))){
  const name=modelName(id)
- if(!unique.has(name))engine.add(new Option(name,id))
+ if(!unique.has(name))engine.add(new Option(name+(id===DEEP?' · ₽':''),id))
  unique.add(name)
  }
  if(choice&&!ids.includes(choice))engine.add(new Option(modelName(choice)+' · недоступна',choice))
  engine.value=choice
  engine.disabled=!ids.length&&!choice
- note.textContent=choice&&!ids.includes(choice)?'Модель недоступна. Выбери другую или «Авто».':!ids.length?'Для выбора модели обнови функцию в Яндекс Облаке до Alex-v3 и нажми «Обновить список».':(active?'Выбор действует со следующего ответа. ':'Выбор сохранится на этом устройстве. ')+(ids.some(x=>x.includes('Ultra'))?'':'Ultra отсутствует в списке API.')
+ note.textContent=choice&&!ids.includes(choice)?'Модель недоступна. Выбери другую или «Авто».':!ids.length?'Для выбора модели обнови функцию в Яндекс Облаке до Alex-v5 и нажми «Обновить список».':(active?'Выбор действует со следующего ответа. ':'Выбор сохранится на этом устройстве. ')+(ids.some(x=>x.includes('Ultra'))?'':'Ultra отсутствует в списке API.')
+ if(choice===DEEP&&ids.includes(DEEP))note.textContent='Платно через Polza.ai. Передаётся текст последних шести пар реплик. Выбор сохраняется на устройстве.'
+ if(!ids.includes(DEEP)&&ids.length&&!choice)note.textContent='Для DeepSeek нужны Alex-v5 и POLZA_KEY в Яндекс Облаке.'
  }
  function rank(id){return id.includes('Ultra')?4:id.includes('Max')?3:id.includes('Pro')?2:1}
  engine.onchange=()=>{
+ if(engine.value===DEEP&&choice!==DEEP&&!confirm('Включить платный DeepSeek? Тема и до шести пар реплик будут передаваться через Polza.ai. Оплата с баланса Polza.ai с первого ответа. Выбор сохранится для следующих разговоров.')){show();return}
  choice=engine.value
  try{localStorage.setItem('alexModel:'+server,choice)}catch{}
  show()
@@ -88,7 +93,7 @@ function modelPanel(){
  if(catalog===null||!catalog.length)reload.click()
  else show()
 }
-const errors={setup:'Проверь GIGA_KEY и APP_CODE в облаке.',code:'Проверь код Out Loud.',busy:'Алекс занят. Повтори через несколько секунд.',access:'Нет доступа к модели. Проверь тариф.',oauth:'Проверь ключ авторизации GigaChat для физлиц.',model:'Модель недоступна. Выбери другую в настройках.',filtered:'GigaChat отклонил запрос. Попробуй переформулировать фразу.',format:'Не удалось прочитать ответ Алекса. Попробуй ещё раз.',tls:'Сервер не смог проверить сертификат GigaChat.',quota:'Проверь баланс токенов.',provider:'GigaChat не ответил. Повтори позже.'}
+const errors={polzaKey:'Проверь POLZA_KEY в Яндекс Облаке.',polzaAccess:'Проверь доступ к DeepSeek в Polza.ai.',polzaBalance:'Проверь баланс Polza.ai или выбери GigaChat.',polza:'Нет ответа DeepSeek. Проверь Polza.ai.',polzaFormat:'Не удалось прочитать ответ DeepSeek. Можно повторить запрос вручную.',setup:'Проверь GIGA_KEY и APP_CODE в облаке.',code:'Проверь код Out Loud.',busy:'Алекс занят. Повтори через несколько секунд.',access:'Нет доступа к модели. Проверь тариф.',oauth:'Проверь ключ авторизации GigaChat для физлиц.',model:'Модель недоступна. Выбери другую в настройках.',filtered:'Сервис отклонил запрос. Попробуй переформулировать фразу.',format:'Не удалось прочитать ответ Алекса. Попробуй ещё раз.',tls:'Сервер не смог проверить сертификат GigaChat.',quota:'Проверь баланс токенов.',provider:'GigaChat не ответил. Повтори позже.'}
 async function requestAlex(url,key,turns,ctrl,retry=true){
  if(!/^https:\/\/functions\.yandexcloud\.net\/[a-z0-9_-]{10,64}$/i.test(url))throw Error('Вставь HTTPS-ссылку на функцию Яндекс Облака.')
  if(!/^[!-~]{20,128}$/.test(key))throw Error('Введи отдельный код Out Loud от 20 символов латиницей без пробелов.')
@@ -98,7 +103,7 @@ async function requestAlex(url,key,turns,ctrl,retry=true){
  const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Out-Loud':key},body:JSON.stringify({turns,model:requested}),signal:ctrl.signal,redirect:'error',credentials:'omit',referrerPolicy:'no-referrer'})
  const data=await res.json()
  if(data.error==='format'&&turns.length){
-   if(!retry)throw Error(active&&document.querySelector('section textarea')?'Не удалось прочитать ответ Алекса. Твой текст остался в поле. Нажми «Отправить».':errors.format)
+   if(!retry||requested===DEEP)throw Error(active&&document.querySelector('section textarea')?'Не удалось прочитать ответ Алекса. Твой текст остался в поле. Нажми «Отправить».':errors.format)
    clearTimeout(timer)
    if(!ctrl.signal.aborted)statusText('Запрашиваю ответ Алекса ещё раз…')
    await new Promise(resolve=>setTimeout(resolve,1250))
@@ -106,7 +111,7 @@ async function requestAlex(url,key,turns,ctrl,retry=true){
    return requestAlex(url,key,turns,ctrl,false)
  }
  if(!res.ok||!(turns.length?data.reply:data.model))throw Error(errors[data.error]||'Проверь доступ к функции и её настройки.')
- if(requested&&data.model!==requested)throw Error('Модель не подтверждена. Обнови функцию до Alex-v3 или выбери «Авто».')
+ if(requested&&data.model!==requested)throw Error('Модель не подтверждена. Обнови функцию до Alex-v5 или выбери «Авто».')
  return data
  }catch(e){if(e.name==='AbortError')throw Error('Время ожидания истекло. Попробуй снова.')
  if(e instanceof TypeError||e instanceof SyntaxError)throw Error('Проверь интернет, адрес и публичный доступ к функции.')
@@ -115,7 +120,7 @@ async function requestAlex(url,key,turns,ctrl,retry=true){
 function connection(){
  if(active||pending)return
  stopAll()
- modal('Подключение','<p>Выбранная тема и текст последних шести пар реплик передаются через твою функцию в Яндекс Облаке и GigaChat. Аудио в GigaChat не передаётся.</p><form id="connect"><label for="url">Ссылка на функцию</label><input id="url" type="url" placeholder="https://functions.yandexcloud.net/…" required><label for="pin">Личный код Out Loud</label><input id="pin" type="password" autocomplete="off" placeholder="APP_CODE" required><p>Код хранится до конца сеанса вкладки. Никогда не вводи здесь ключ GigaChat.</p><button class="primary" id="check">Проверить и подключить</button></form><p id="result" role="status"></p><button class="bare" onclick="disconnect()">Отключить и забыть адрес</button>')
+ modal('Подключение','<p>Выбранная тема и текст последних шести пар реплик передаются через твою функцию в Яндекс Облаке в GigaChat или в DeepSeek через Polza.ai. Аудио моделям не передаётся.</p><form id="connect"><label for="url">Ссылка на функцию</label><input id="url" type="url" placeholder="https://functions.yandexcloud.net/…" required><label for="pin">Личный код Out Loud</label><input id="pin" type="password" autocomplete="off" placeholder="APP_CODE" required><p>Код хранится до конца сеанса вкладки. Никогда не вводи здесь ключи API.</p><button class="primary" id="check">Проверить и подключить</button></form><p id="result" role="status"></p><button class="bare" onclick="disconnect()">Отключить и забыть адрес</button>')
  $('url').value=server
  $('connect').onsubmit=async e=>{
  e.preventDefault()
@@ -185,7 +190,7 @@ async function start(drill=false){
  if(drill){questions=[topics[n].slice(2,5),...follow[n]];ask();return}
  const ctrl=pending=new AbortController()
  settings.disabled=true
- section.innerHTML='<div class="tag">Alex · GigaChat</div><h2 role="status">Алекс начинает разговор…</h2><button class="bare" onclick="cancelOpening()">Отменить</button>'
+ section.innerHTML='<div class="tag">Alex</div><h2 role="status">Алекс начинает разговор…</h2><button class="bare" onclick="cancelOpening()">Отменить</button>'
  try{
  try{lastSeed=localStorage.getItem('alexLastSeed')||lastSeed}catch{}
  const seed=subject?pick(angles,lastSeed):pick(ideas,lastSeed)
@@ -201,7 +206,7 @@ async function start(drill=false){
  }catch(err){
  if(pending!==ctrl)return
  active=false
- section.innerHTML='<h2>Не удалось начать разговор</h2><p role="alert"></p><button class="primary" onclick="start()">Повторить</button><button class="bare" onclick="connection()">Настроить GigaChat</button><button class="bare" onclick="home()">На главную</button>'
+ section.innerHTML='<h2>Не удалось начать разговор</h2><p role="alert"></p><button class="primary" onclick="start()">Повторить</button><button class="bare" onclick="connection()">Настроить подключение</button><button class="bare" onclick="home()">На главную</button>'
  section.querySelector('p').textContent=err.message
  }finally{if(pending===ctrl){pending=null;settings.disabled=false}}
 }
@@ -226,7 +231,7 @@ function prefs(){
  modal('Настройки','<label for="voices">Английские голоса</label><select id="voices" onchange="stopAll();selected=this.value;savePrefs()"></select><label>Темп речи<select onchange="stopAll();speed=+this.value;savePrefs()">'+[.75,.9,1,1.1].map(s=>'<option '+(s===speed?'selected':'')+' value="'+s+'">'+s+'×</option>').join('')+'</select></label><button class="primary" onclick="play(true)">'+icon('play')+'Проверить голос</button><p id="preview" role="status"></p><small>Список зависит от устройства. Попробуй Alex или Daniel, если они доступны. Если озвучка недоступна, первый вопрос прозвучит в записи.</small><p>Служба распознавания браузера может обрабатывать речь в облаке. Out Loud не сохраняет аудио.</p>')
  if(!active){
  const btn=document.createElement('button')
- btn.className='wide';btn.textContent=code?'GigaChat · Управление':'Подключить GigaChat';btn.onclick=connection
+ btn.className='wide';btn.textContent=code?'Управление подключением':'Подключить Алекса';btn.onclick=connection
  d.querySelector('header').after(btn)
  }
  if(!active||online)modelPanel()
@@ -236,7 +241,7 @@ d.addEventListener('close',()=>{if(d.querySelector('#voices'))silence();d.innerH
 function statusText(text){
  if(d.open&&$('preview'))$('preview').textContent=text
  else if($('status'))$('status').textContent=text
- else if(!active&&section.querySelector('.tag'))section.querySelector('.tag').textContent=text||(code?'Alex · '+modelName(choice||defaultModel||'GigaChat · Авто'):server?'Введи код для GigaChat':'GigaChat не подключён')
+ else if(!active&&section.querySelector('.tag'))section.querySelector('.tag').textContent=text||(code?'Alex · '+modelName(choice||defaultModel||'GigaChat · Авто'):server?'Введи код Out Loud':'Алекс не подключён')
 }
 function silence(){
  clearTimeout(playTimer);seq++;speaking=false;voice.pause();synth?.cancel();statusText('')
