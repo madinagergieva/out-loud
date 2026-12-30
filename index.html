@@ -19,7 +19,39 @@ main:has(textarea) canvas,main:has(#review) canvas{width:min(100%,39svh)}
 #review{text-align:left;overflow-wrap:anywhere}#review p{color:#ffceb9;margin-top:8px;font-size:15px}#review div{margin-top:5px}
 @media(max-height:750px){h2{font-size:21px;margin:8px 0}.tools{margin:8px 0}.bare{margin-top:2px}}
 input{width:100%;padding:12px;background:#ffffff09;color:white;font:inherit;border:1px solid #ffffff40;border-radius:12px}button:disabled{opacity:.55}details{font-size:15px;white-space:pre-line;background:#ffffff08;padding:10px 14px;border-radius:16px;text-align:left;color:#ffceb9;line-height:1.5;margin:10px 0;overflow-wrap:anywhere}summary{cursor:pointer}h2{overflow-wrap:anywhere}#callControls{display:flex;gap:7px;margin:6px auto;align-items:stretch}#callControls button{flex:1;font-size:15px;padding:8px}#callControls select{font-size:16px;padding:6px;max-width:42%}#callMode[aria-pressed=true]{color:#a7eddc;border-color:#a7eddc80}main:has(#callMode) canvas{width:min(95%,34svh)}main:has(#callMode) #orb{min-height:110px}main:has(#callMode) h2{font-size:21px;margin:8px auto}main:has(#callMode) .tools{margin:8px auto}main:has(#callMode) textarea{margin-top:4px}main:has(#callMode) .bare{margin-top:0}main:has(#callMode[aria-pressed=true]) #mic{background:#332c39;color:#fff}
-#models{margin:14px 0;padding-bottom:12px;border-bottom:1px solid #ffffff20;color:#d7d4e5}#engine{width:100%;margin-bottom:8px}#models label{color:white;margin:8px 0}#models small{display:block;font-size:14px}#reloadModels{min-height:40px;padding:6px;margin:3px auto 0;color:#ffc1ab}</style>
+#models{margin:14px 0;padding-bottom:12px;border-bottom:1px solid #ffffff20;color:#d7d4e5}#engine{width:100%;margin-bottom:8px}#models label{color:white;margin:8px 0}#models small{display:block;font-size:14px}#reloadModels{min-height:40px;padding:6px;margin:3px auto 0;color:#ffc1ab}.learnNav{display:flex;gap:10px;margin-top:12px;border-top:1px solid #ffffff15;padding-top:12px}
+.learnNav button{flex:1;background:none;border:0;font-size:15px;gap:7px;padding:8px 0}
+.learnNav svg,.tools .mark, .mini svg{color:#ffc1ab}
+.learnNav b{background:#ffc1ab;color:#31202a;padding:3px 6px;border-radius:20px;font-size:12px}
+.tools .mark{padding:9px}
+@media(max-width:405px){.tools{gap:5px}.tools button{padding:9px;font-size:14px}}
+@media(max-width:355px){.tools button{padding:6px;font-size:13px}}
+.mini{font-size:14px;color:#ffceb9;background:none;border:none;padding:5px 0;min-height:42px}
+dialog{overflow-wrap:anywhere;overscroll-behavior:contain}
+dialog .pair{display:flex;gap:8px;margin:12px 0}
+.pair button{flex:1;margin:0;padding:10px;font-size:15px}
+.slip{display:block;width:100%;text-align:left;border-radius:16px;margin:9px 0;line-height:1.45;overflow-wrap:anywhere}
+.slip small{display:block;font-size:14px}
+.slip em{float:right;font-size:13px}
+#tokens{display:flex;flex-wrap:wrap;gap:5px;max-height:23svh;overflow:auto}
+#tokens button{padding:6px 9px;min-height:36px;font-size:16px;max-width:100%;word-break:break-word}
+#tokens [aria-pressed=true]{color:#241520;background:#ffc1ab}
+#editCard label{font-size:14px;margin:14px 0 6px;color:#d2cee4}
+#editCard textarea{min-height:80px}
+.flash{text-align:center;background:linear-gradient(145deg,#453353,#302d46);padding:24px 14px;border:1px solid #ffffff15;border-radius:22px}
+.flash h2{font-weight:600}.flash button{margin:auto}.flash p{color:#f3eefc}
+.week{display:flex;justify-content:space-between;margin:18px 0 24px}
+.week div{display:grid;justify-items:center;gap:6px;font-size:13px;color:#c5c0d7}
+.week span{height:65px;width:13px;border-radius:20px;background:#ffffff0d;display:flex;align-items:end}
+.week i{width:100%;border-radius:20px;background:linear-gradient(#ffbd9f,#cc88db)}
+.week div:last-child{color:#ffc1ab}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stats div{background:#ffffff09;padding:12px;border-radius:16px;font-size:14px;color:#cbc7dd}
+.stats b{display:block;font-size:24px;color:#fff}
+meter{width:100%;height:13px;accent-color:#ffc1ab}
+dialog h3{margin:22px 0 10px;font-size:17px}
+meter::-webkit-meter-bar{background:#ffffff14;border:none}meter::-webkit-meter-optimum-value{background:#ffc1ab}
+</style>
 <main><header><strong id="logo"></strong><button aria-label="Настройки" id="settings" onclick="prefs()"></button></header><div id="orb"><canvas width="840" height="840"></canvas></div><section></section></main><dialog></dialog>
 <script>
 const icons={wave:'M2 10v4M7 6v12M12 2v20M17 7v10M22 10v4',set:'M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0',sun:'M3 18h18M7 21h10M6 15a6 6 0 1 1 12 0M12 2v3M4 6l2 2M20 6l-2 2M1 13h2m18 0h2',plane:'M2 12L22 2l-8 20-3-9-9-1M11 13L22 2',film:'M3 4h18v16H3zM7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4',right:'M9 6l6 6-6 6',play:'M7 4l12 8-12 8Z',close:'M6 6l12 12M6 18L18 6',repeat:'M3 11a9 9 0 1 1 2 7M3 4v7h7',mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 11v1a7 7 0 0 0 14 0v-1M12 19v3'}
@@ -154,7 +186,7 @@ async function sendTurn(a){
  if(ctrl!==pending)return
  lastReply=data.reported||data.model||defaultModel||'GigaChat · Авто'
  modelHistory.push(lastReply)
- answers.push(a);feedback.push(data.feedback?.trim()||localNotes(a).join('\n'));turn++
+ answers.push(a);feedback.push(data.feedback?.trim()||localNotes(a).join('\n'));recordAnswer(a,feedback.at(-1));turn++
  questions[turn]=[data.reply,data.translation||'Перевод недоступен',data.hint||'I think…']
  ask()
  }catch(err){if(ctrl===pending)pauseCall(err.message)}
@@ -168,6 +200,7 @@ function home(){
  calling=false
  active=false;stopAll();answers=[];d.close()
  section.innerHTML='<h1>Let’s talk</h1><div class="tag"></div><button class="wide topic" aria-label="Выбрать тему" onclick="choose()">'+icon('wave')+'<span id="subject"></span>'+icon('right')+'</button><button class="primary" onclick="start()">'+icon('mic')+'Начать разговор</button><button class="bare" onclick="practiceMenu()">Упражнения без ИИ</button>'
+ nav()
  $('subject').textContent=subject||'Алекс предложит тему'
  statusText('')
 }
@@ -293,7 +326,7 @@ function localNotes(a){
 }
 function ask(){
  stopAll()
- section.innerHTML='<div class="tag">'+(online?'Alex · GigaChat':'Практика без ИИ · '+(turn+1)+' / 3')+'</div><h2 lang="en"></h2><div class="tools"><button aria-label="Повторить" onclick="play()">'+icon('repeat')+'</button><button onclick="hint(1)">Перевод</button><button onclick="hint(2)">Подсказка</button></div><p id="hint"></p><textarea lang="en" aria-label="Твой ответ" id="answer" rows="2" maxlength="1600" placeholder="Ответь голосом или напиши…" oninput="refresh()"></textarea><p id="status" role="status"></p><div class="row"><button id="mic" class="primary" onclick="calling?pauseCall():listen()">'+icon('mic')+'Ответить голосом</button><button class="primary" id="next" hidden onclick="nextTurn()">'+(online?'Отправить':turn===2?'Итоги':'Далее')+icon('right')+'</button></div><button class="bare" onclick="endSession()">Завершить разговор</button>'
+ section.innerHTML='<div class="tag">'+(online?'Alex · GigaChat':'Практика без ИИ · '+(turn+1)+' / 3')+'</div><h2 lang="en"></h2><div class="tools"><button aria-label="Повторить" onclick="play()">'+icon('repeat')+'</button><button onclick="hint(1)">Перевод</button><button onclick="hint(2)">Подсказка</button><button class="mark" aria-label="В словарь" onclick="bookmark(turn)">'+icon('book')+'</button></div><p id="hint"></p><textarea lang="en" aria-label="Твой ответ" id="answer" rows="2" maxlength="1600" placeholder="Ответь голосом или напиши…" oninput="refresh()"></textarea><p id="status" role="status"></p><div class="row"><button id="mic" class="primary" onclick="calling?pauseCall():listen()">'+icon('mic')+'Ответить голосом</button><button class="primary" id="next" hidden onclick="nextTurn()">'+(online?'Отправить':turn===2?'Итоги':'Далее')+icon('right')+'</button></div><button class="bare" onclick="endSession()">Завершить разговор</button>'
  if(online)section.querySelector('.tag').textContent='Alex · '+modelName(lastReply)
  section.querySelector('h2').textContent=questions[turn][0]
  if(online&&feedback[turn-1]){
@@ -445,7 +478,7 @@ function nextTurn(){
  const a=$('answer').value.trim()
  if(!a||listening||a.length>1600)return
  if(online)return sendTurn(a)
- answers.push(a);turn++
+ answers.push(a);recordAnswer(a,localNotes(a).join('\n'));turn++
  if(turn<3)ask();else summary()
 }
 function endSession(){
@@ -466,10 +499,186 @@ function summary(){
  if(modelHistory[i]){const badge=document.createElement('small');badge.textContent='Разбор · '+modelName(modelHistory[i]);item.append(badge)}
  const tip=document.createElement('p');tip.textContent=feedback[i]??'Не отправлено';item.append(tip)
  }else for(const note of localNotes(a)){const tip=document.createElement('p');tip.textContent=note;item.append(tip)}
+ addNode(item,'button','+ В словарь из вопроса',()=>bookmark(i),'mini')
  $('review').append(item)
  })
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden){calling=false;stopAll();if(active)statusText('На паузе · микрофон выключен')}})
+icons.book='M5 4Q5 3 6 3H18Q19 3 19 4V21L12 16L5 21Z'
+icons.chart='M4 20V14M11 20V9M18 20V4'
+const studyKey='outLoud.study1'
+let study={cards:[],days:{},notes:[]}
+const dateKey=(offset=0)=>{const t=new Date();t.setDate(t.getDate()+offset);return [t.getFullYear(),String(t.getMonth()+1).padStart(2,'0'),String(t.getDate()).padStart(2,'0')].join('-')}
+const validDate=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)&&Number.isFinite(Date.parse(x))
+function validate(s){
+ const str=(v,max)=>typeof v==='string'&&v.length<=max
+ const count=n=>Number.isSafeInteger(n)&&n>=0&&n<1e8
+ if(!s||!Array.isArray(s.cards)||!Array.isArray(s.notes)||!s.days||typeof s.days!=='object'||Array.isArray(s.days))return false
+ return s.cards.every(c=>str(c.term,120)&&c.term.trim()&&str(c.meaning,300)&&c.meaning.trim()&&str(c.example,1600)&&validDate(c.due)&&count(c.level)&&c.level<=5)
+ &&s.notes.every(v=>str(v.a,1600)&&str(v.tip,4000)&&validDate(v.date))
+ &&Object.entries(s.days).every(([k,v])=>validDate(k)&&count(v.turns)&&count(v.sessions)&&count(v.reviews))
+}
+try{const data=JSON.parse(localStorage.getItem(studyKey));if(validate(data))study=data}catch{}
+const due=()=>study.cards.filter(c=>c.due<=dateKey()).sort((a,b)=>a.due.localeCompare(b.due))
+function saveStudy(){
+ try{localStorage.setItem(studyKey,JSON.stringify(study))}
+ catch{alert('Не удалось сохранить данные на устройстве. Скачай копию в разделе «Прогресс» до закрытия страницы.')}
+ nav()
+}
+function nav(){
+ if(!section.querySelector('h1'))return
+ section.querySelector('.learnNav')?.remove()
+ const total=due().length
+ section.insertAdjacentHTML('beforeend','<nav class="learnNav"><button onclick="library()">'+icon('book')+'Словарь'+(total?' <b>'+total+'</b>':'')+'</button><button onclick="progressPage()">'+icon('chart')+'Прогресс</button></nav>')
+}
+function dayRecord(){
+ return study.days[dateKey()]??={turns:0,sessions:0,reviews:0}
+}
+function recordAnswer(a,tip){
+ const day=dayRecord()
+ day.turns++
+ if(answers.length===1)day.sessions++
+ if(tip?.trim()){
+ study.notes.unshift({a,tip:tip.slice(0,4000),date:dateKey()})
+ study.notes.length=Math.min(30,study.notes.length)
+ }
+ saveStudy()
+}
+function addNode(root,tag,text,click,cls=''){
+ const e=document.createElement(tag);e.className=cls;e.textContent=text
+ if(click){e.type='button';e.onclick=click}
+ root.append(e);return e
+}
+function sheet(title,body){modal(title,body);d.scrollTop=0;d.querySelector('header button').focus({preventScroll:true})}
+function library(){
+ const n=due().length
+ sheet('Мой словарь','<small>'+study.cards.length+' в словаре · '+n+' к повторению</small><div class="pair"><button onclick="editCard()">+ Добавить</button><button class="primary" id="train" '+(!study.cards.length?'disabled':'')+'>'+(n?'Повторить · '+n:'Освежить всё')+'</button></div><div id="entries"></div>')
+ $('train').onclick=()=>reviewCards(n?due():study.cards.slice(),!n)
+ if(!study.cards.length){$('entries').innerHTML='<p>В разговоре нажми на закладку рядом с подсказкой. Сохрани слово или выражение вместе с фразой Алекса.</p>';return}
+ const search=document.createElement('input');search.placeholder='Поиск по слову или переводу';search.type='search';$('entries').before(search)
+ function render(){
+ $('entries').replaceChildren()
+ for(const c of study.cards){
+ if(!(c.term+' '+c.meaning).toLowerCase().includes(search.value.trim().toLowerCase()))continue
+ const btn=addNode($('entries'),'button','',()=>editCard(c),'slip')
+ addNode(btn,'em',c.due<=dateKey()?'Сегодня':c.due.slice(5).split('-').reverse().join('.'))
+ addNode(btn,'span',c.term);addNode(btn,'small',c.meaning)
+ }
+ if(!$('entries').children.length)$('entries').textContent='Совпадений нет'
+ }
+ search.oninput=render;render()
+}
+function bookmark(i){
+ if(active)pauseCall('Пауза. Чтобы продолжить, включи звонок или микрофон.')
+ editCard(null,questions[i][0],questions[i][1],true)
+}
+function editCard(card=null,example='',translation='',fromTalk=false){
+ sheet(card?'Карточка':'В словарь','<div id="tokens"></div><form id="editCard"><label for="term">Слово или выражение</label><input id="term" lang="en" required maxlength="120" placeholder="look forward to"><label for="meaning">Перевод или смысл</label><input id="meaning" required maxlength="300" placeholder="ждать с нетерпением"><label for="example">Пример на английском</label><textarea id="example" maxlength="1600" lang="en"></textarea><button class="primary">Сохранить</button></form>')
+ $('term').value=card?.term||'';$('meaning').value=card?.meaning||'';$('example').value=card?.example||example
+ if(example){
+ const tokens=$('tokens'),parts=example.match(/[A-Za-z]+(?:[’'-][A-Za-z]+)*/g)||[]
+ tokens.before(addNode(document.createDocumentFragment(),'small','Нажми на одно или несколько слов'))
+ for(const word of parts){
+ const btn=addNode(tokens,'button',word,()=>{
+ btn.setAttribute('aria-pressed',String(btn.getAttribute('aria-pressed')!=='true'))
+ $('term').value=Array.from(tokens.querySelectorAll('[aria-pressed=true]'),e=>e.textContent).join(' ').slice(0,120)
+ })
+ }
+ }
+ if(translation)tokens.after(addNode(document.createDocumentFragment(),'p',translation))
+ $('editCard').onsubmit=e=>{
+ e.preventDefault()
+ const term=$('term').value.trim(),meaning=$('meaning').value.trim()
+ if(!term||!meaning)return alert('Заполни слово и перевод.')
+ if(study.cards.some(c=>c!==card&&c.term.toLowerCase()===term.toLowerCase()&&c.meaning.toLowerCase()===meaning.toLowerCase()))return alert('Эта карточка уже есть в словаре.')
+ const values={term,meaning,example:$('example').value.trim()}
+ if(card)Object.assign(card,values)
+ else study.cards.unshift({...values,due:dateKey(),level:0})
+ saveStudy()
+ if(fromTalk){d.close();if(active)statusText('В словаре ✓ · Микрофон на паузе')}
+ else library()
+ }
+ if(card){
+ addNode(d,'button','Обсудить с Алексом',()=>{subject='Help me use “'+card.term+'” naturally in a conversation. Ask me a question where I can use it.';home()},'wide')
+ addNode(d,'button','Удалить карточку',()=>{if(confirm('Удалить карточку?')){study.cards.splice(study.cards.indexOf(card),1);saveStudy();library()}},'bare')
+ }
+ if(!fromTalk)addNode(d,'button','К словарю',library,'bare')
+}
+function hear(term){
+ if(!synth||!window.SpeechSynthesisUtterance)return alert('Озвучка недоступна')
+ synth.cancel()
+ const u=new SpeechSynthesisUtterance(term);u.lang='en-US';u.rate=speed
+ const v=preferred(english());if(v)u.voice=v
+ synth.speak(u)
+}
+function reviewCards(queue,extra){
+ let i=0
+ function show(){
+ const c=queue[i]
+ if(!c){sheet('Готово','<p>Карточек пройдено · '+i+'</p><button class="primary" onclick="library()">В словарь</button>');return}
+ sheet('Повторение','<small>'+(i+1)+' из '+queue.length+(extra?' · Без изменения расписания':'')+'</small><p>Скажи по-английски и придумай свою фразу.</p><div class="flash"><h2 id="front"></h2></div><button id="flip" class="primary">Показать ответ</button>')
+ $('front').textContent=c.meaning
+ $('flip').onclick=()=>{
+ $('flip').remove()
+ const face=d.querySelector('.flash')
+ addNode(face,'h2',c.term);addNode(face,'button','Послушать',()=>hear(c.term),'mini')
+ if(c.example)addNode(face,'p',c.example)
+ const pair=addNode(d,'div','',null,'pair')
+ const interval=[1,3,7,14,30,30][c.level]
+ function grade(ok){
+ if(!extra){c.due=dateKey(ok?interval:0);c.level=ok?Math.min(5,c.level+1):0}
+ dayRecord().reviews++;saveStudy();i++;show()
+ }
+ if(!extra)addNode(pair,'button','Ещё сегодня',()=>grade(false))
+ addNode(pair,'button',extra?'Дальше':'Помню · +'+interval+' дн.',()=>grade(true),'primary')
+ d.scrollTop=d.scrollHeight
+ }
+ }
+ show()
+}
+function progressPage(){
+ const days=Object.values(study.days),sum=k=>days.reduce((a,v)=>a+v[k],0)
+ const today=study.days[dateKey()]?.turns||0
+ let streak=0,offset=today?0:-1
+ while(study.days[dateKey(offset--)]?.turns)streak++
+ sheet('Мой прогресс','<em>Реплики сегодня · '+today+' / 10</em><meter min="0" max="10" value="'+Math.min(today,10)+'"></meter><small>'+(today>=10?'Цель дня выполнена!':'Учитываются отправленные ответы голосом и текстом.')+'</small><div class="week"></div><div class="stats"></div><h3>Разбор фраз</h3><div id="mistakes"></div>')
+ const counts=Array.from({length:7},(_,i)=>study.days[dateKey(i-6)]?.turns||0)
+ counts.forEach((v,i)=>{
+ const col=addNode(d.querySelector('.week'),'div',String(v))
+ const bar=addNode(addNode(col,'span',''),'i','')
+ bar.style.height=100*v/Math.max(10,...counts)+'%'
+ addNode(col,'div',new Date(dateKey(i-6)+'T12:00').toLocaleDateString('ru',{weekday:'short'}))
+ })
+ for(const [k,v] of [['Серия в днях',streak],['Разговоры',sum('sessions')],['Твои реплики',sum('turns')],['Повторения',sum('reviews')]]){
+ const el=addNode(d.querySelector('.stats'),'div','');addNode(el,'b',String(v));el.append(k)
+ }
+ if(study.notes.length)addNode($('mistakes'),'p','Попробуй исправить фразу вслух. Нажми на неё, чтобы проверить себя.')
+ if(!study.notes.length)$('mistakes').textContent='Здесь появятся последние 30 подсказок по твоим ответам.'
+ for(const v of study.notes){
+ const box=addNode($('mistakes'),'details','')
+ addNode(box,'summary',v.a);addNode(box,'small',v.date.split('-').reverse().join('.'));addNode(box,'p',v.tip)
+ addNode(box,'button','Добавить в словарь',()=>editCard(null,'',v.tip,true),'mini')
+ }
+ addNode(d,'h3','Данные на устройстве')
+ addNode(d,'small','Статистика, карточки и фразы с исправлениями хранятся в этом браузере с момента обновления. Очистка данных сайта удалит их. Копия содержит личные фразы, без ключей и аудио.')
+ const actions=addNode(d,'div','',null,'pair')
+ addNode(actions,'button','Скачать копию',()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({outLoud:1,data:study})],{type:'application/json'}));a.download='Out-Loud-'+dateKey()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ })
+ const file=document.createElement('input');file.type='file';file.accept='.json,application/json';file.hidden=true;d.append(file)
+ addNode(actions,'button','Загрузить',()=>file.click())
+ file.onchange=async()=>{
+ if(!file.files[0])return
+ try{
+ const obj=JSON.parse(await file.files[0].text())
+ if(obj.outLoud!==1||!validate(obj.data))throw Error()
+ if(confirm('Заменить текущий словарь и прогресс данными из копии? Карточек в копии — '+obj.data.cards.length)){
+ localStorage.setItem(studyKey,JSON.stringify(obj.data));study=obj.data;nav();progressPage()
+ }
+ }catch{alert('Проверь файл копии и свободное место в браузере.')}
+ }
+}
+
 home()
 </script>
 <script>
