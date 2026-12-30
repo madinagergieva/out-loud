@@ -51,7 +51,7 @@ dialog .pair{display:flex;gap:8px;margin:12px 0}
 meter{width:100%;height:13px;accent-color:#ffc1ab}
 dialog h3{margin:22px 0 10px;font-size:17px}
 meter::-webkit-meter-bar{background:#ffffff14;border:none}meter::-webkit-meter-optimum-value{background:#ffc1ab}
-</style>
+.switch{font-weight:600;margin:21px 0 6px}.switch input{width:24px;height:24px;accent-color:#ffc1ab}#about,#past{padding:10px}#meaning+small{display:block;color:#ffceb9;margin:6px 0;font-size:13px}</style>
 <main><header><strong id="logo"></strong><button aria-label="Настройки" id="settings" onclick="prefs()"></button></header><div id="orb"><canvas width="840" height="840"></canvas></div><section></section></main><dialog></dialog>
 <script>
 const icons={wave:'M2 10v4M7 6v12M12 2v20M17 7v10M22 10v4',set:'M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0',sun:'M3 18h18M7 21h10M6 15a6 6 0 1 1 12 0M12 2v3M4 6l2 2M20 6l-2 2M1 13h2m18 0h2',plane:'M2 12L22 2l-8 20-3-9-9-1M11 13L22 2',film:'M3 4h18v16H3zM7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4',right:'M9 6l6 6-6 6',play:'M7 4l12 8-12 8Z',close:'M6 6l12 12M6 18L18 6',repeat:'M3 11a9 9 0 1 1 2 7M3 4v7h7',mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 11v1a7 7 0 0 0 14 0v-1M12 19v3'}
@@ -125,15 +125,16 @@ function modelPanel(){
  if(catalog===null||!catalog.length)reload.click()
  else show()
 }
-const errors={polzaKey:'Проверь POLZA_KEY в Яндекс Облаке.',polzaAccess:'Проверь доступ к DeepSeek в Polza.ai.',polzaBalance:'Проверь баланс Polza.ai или выбери GigaChat.',polza:'Нет ответа DeepSeek. Проверь Polza.ai.',polzaFormat:'Не удалось прочитать ответ DeepSeek. Можно повторить запрос вручную.',setup:'Проверь GIGA_KEY и APP_CODE в облаке.',code:'Проверь код Out Loud.',busy:'Алекс занят. Повтори через несколько секунд.',access:'Нет доступа к модели. Проверь тариф.',oauth:'Проверь ключ авторизации GigaChat для физлиц.',model:'Модель недоступна. Выбери другую в настройках.',filtered:'Сервис отклонил запрос. Попробуй переформулировать фразу.',format:'Не удалось прочитать ответ Алекса. Попробуй ещё раз.',tls:'Сервер не смог проверить сертификат GigaChat.',quota:'Проверь баланс токенов.',provider:'GigaChat не ответил. Повтори позже.'}
-async function requestAlex(url,key,turns,ctrl,retry=true){
+const errors={translation:'Не удалось перевести слово.',polzaKey:'Проверь POLZA_KEY в Яндекс Облаке.',polzaAccess:'Проверь доступ к DeepSeek в Polza.ai.',polzaBalance:'Проверь баланс Polza.ai или выбери GigaChat.',polza:'Нет ответа DeepSeek. Проверь Polza.ai.',polzaFormat:'Не удалось прочитать ответ DeepSeek. Можно повторить запрос вручную.',setup:'Проверь GIGA_KEY и APP_CODE в облаке.',code:'Проверь код Out Loud.',busy:'Алекс занят. Повтори через несколько секунд.',access:'Нет доступа к модели. Проверь тариф.',oauth:'Проверь ключ авторизации GigaChat для физлиц.',model:'Модель недоступна. Выбери другую в настройках.',filtered:'Сервис отклонил запрос. Попробуй переформулировать фразу.',format:'Не удалось прочитать ответ Алекса. Попробуй ещё раз.',tls:'Сервер не смог проверить сертификат GigaChat.',quota:'Проверь баланс токенов.',provider:'GigaChat не ответил. Повтори позже.'}
+async function requestAlex(url,key,turns,ctrl,retry=true,extra=null){
  if(!/^https:\/\/functions\.yandexcloud\.net\/[a-z0-9_-]{10,64}$/i.test(url))throw Error('Вставь HTTPS-ссылку на функцию Яндекс Облака.')
  if(!/^[!-~]{20,128}$/.test(key))throw Error('Введи отдельный код Out Loud от 20 символов латиницей без пробелов.')
  const timer=setTimeout(()=>ctrl.abort(),39000)
  try{
  const requested=turns.length?choice:""
- const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Out-Loud':key},body:JSON.stringify({turns,model:requested}),signal:ctrl.signal,redirect:'error',credentials:'omit',referrerPolicy:'no-referrer'})
+ const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Out-Loud':key},body:JSON.stringify({turns,model:requested,...(extra||tutorContext(turns))}),signal:ctrl.signal,redirect:'error',credentials:'omit',referrerPolicy:'no-referrer'})
  const data=await res.json()
+ if(res.ok)engineVersion=data.version||5
  if(data.error==='format'&&turns.length){
    if(!retry||requested===DEEP)throw Error(active&&document.querySelector('section textarea')?'Не удалось прочитать ответ Алекса. Твой текст остался в поле. Нажми «Отправить».':errors.format)
    clearTimeout(timer)
@@ -152,7 +153,7 @@ async function requestAlex(url,key,turns,ctrl,retry=true){
 function connection(){
  if(active||pending)return
  stopAll()
- modal('Подключение','<p>Выбранная тема и текст последних шести пар реплик передаются через твою функцию в Яндекс Облаке в GigaChat или в DeepSeek через Polza.ai. Аудио моделям не передаётся.</p><form id="connect"><label for="url">Ссылка на функцию</label><input id="url" type="url" placeholder="https://functions.yandexcloud.net/…" required><label for="pin">Личный код Out Loud</label><input id="pin" type="password" autocomplete="off" placeholder="APP_CODE" required><p>Код хранится до конца сеанса вкладки. Никогда не вводи здесь ключи API.</p><button class="primary" id="check">Проверить и подключить</button></form><p id="result" role="status"></p><button class="bare" onclick="disconnect()">Отключить и забыть адрес</button>')
+ modal('Подключение','<p>При включённой памяти передаются профиль и короткие заметки, при активном словаре — слова для практики. Автоперевод отправляет слово и пример в GigaChat. Выбранная тема и текст последних шести пар реплик передаются через твою функцию в Яндекс Облаке в GigaChat или в DeepSeek через Polza.ai. Аудио моделям не передаётся.</p><form id="connect"><label for="url">Ссылка на функцию</label><input id="url" type="url" placeholder="https://functions.yandexcloud.net/…" required><label for="pin">Личный код Out Loud</label><input id="pin" type="password" autocomplete="off" placeholder="APP_CODE" required><p>Код хранится до конца сеанса вкладки. Никогда не вводи здесь ключи API.</p><button class="primary" id="check">Проверить и подключить</button></form><p id="result" role="status"></p><button class="bare" onclick="disconnect()">Отключить и забыть адрес</button>')
  $('url').value=server
  $('connect').onsubmit=async e=>{
  e.preventDefault()
@@ -185,6 +186,7 @@ async function sendTurn(a){
  const data=await requestAlex(server,code,turns,ctrl)
  if(ctrl!==pending)return
  lastReply=data.reported||data.model||defaultModel||'GigaChat · Авто'
+ rememberTurn(data,a)
  modelHistory.push(lastReply)
  answers.push(a);feedback.push(data.feedback?.trim()||localNotes(a).join('\n'));recordAnswer(a,feedback.at(-1));turn++
  questions[turn]=[data.reply,data.translation||'Перевод недоступен',data.hint||'I think…']
@@ -220,6 +222,7 @@ async function start(drill=false){
  if(!drill&&(!server||!code)){connection();return}
  stopAll()
  online=!drill;lastReply='';modelHistory=[];feedback=[];active=true;turn=0;answers=[];questions=[]
+ if(!drill)selectFocus()
  if(drill){questions=[topics[n].slice(2,5),...follow[n]];ask();return}
  const ctrl=pending=new AbortController()
  settings.disabled=true
@@ -267,6 +270,7 @@ function prefs(){
  btn.className='wide';btn.textContent=code?'Управление подключением':'Подключить Алекса';btn.onclick=connection
  d.querySelector('header').after(btn)
  }
+ const mem=document.createElement('button');mem.className='wide';mem.textContent='Память Алекса и словарь';mem.onclick=memoryPage;d.querySelector('header').after(mem)
  if(!active||online)modelPanel()
  fill()
 }
@@ -329,6 +333,11 @@ function ask(){
  section.innerHTML='<div class="tag">'+(online?'Alex · GigaChat':'Практика без ИИ · '+(turn+1)+' / 3')+'</div><h2 lang="en"></h2><div class="tools"><button aria-label="Повторить" onclick="play()">'+icon('repeat')+'</button><button onclick="hint(1)">Перевод</button><button onclick="hint(2)">Подсказка</button><button class="mark" aria-label="В словарь" onclick="bookmark(turn)">'+icon('book')+'</button></div><p id="hint"></p><textarea lang="en" aria-label="Твой ответ" id="answer" rows="2" maxlength="1600" placeholder="Ответь голосом или напиши…" oninput="refresh()"></textarea><p id="status" role="status"></p><div class="row"><button id="mic" class="primary" onclick="calling?pauseCall():listen()">'+icon('mic')+'Ответить голосом</button><button class="primary" id="next" hidden onclick="nextTurn()">'+(online?'Отправить':turn===2?'Итоги':'Далее')+icon('right')+'</button></div><button class="bare" onclick="endSession()">Завершить разговор</button>'
  if(online)section.querySelector('.tag').textContent='Alex · '+modelName(lastReply)
  section.querySelector('h2').textContent=questions[turn][0]
+ if(online&&engineVersion>=6&&focusWords.length){
+ const focus=addNode(section,'details','');addNode(focus,'summary','Слова на занятие · '+usedWords.length+' / '+focusWords.length)
+ for(const c of focusWords)addNode(focus,'div',(usedWords.includes(c.term)?'✓ ':'')+c.term+' — '+c.meaning)
+ section.querySelector('.bare').after(focus)
+ }
  if(online&&feedback[turn-1]){
  const box=document.createElement('details')
  box.open=true
@@ -491,6 +500,10 @@ function endSession(){
 function summary(){
  stopAll();active=false
  section.innerHTML='<h2>Твои ответы</h2><p>'+(online?'Замечания Алекса по ходу разговора':'Локальная проверка нескольких правил')+'</p><div id="review"></div><button class="primary" onclick="home()">На главную</button>'
+ if(online&&engineVersion>=6&&focusWords.length){
+ const summary=document.createElement('p');summary.textContent='Слова на занятие · '+focusWords.map(c=>c.term+(usedWords.includes(c.term)?' ✓':'')).join(' · ')
+ $('review').before(summary)
+ }
  answers.forEach((a,i)=>{
  const item=document.createElement('article')
  const q=document.createElement('small');q.textContent=questions[i][0];item.append(q)
@@ -513,8 +526,8 @@ const validDate=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)&&Number.isFi
 function validate(s){
  const str=(v,max)=>typeof v==='string'&&v.length<=max
  const count=n=>Number.isSafeInteger(n)&&n>=0&&n<1e8
- if(!s||!Array.isArray(s.cards)||!Array.isArray(s.notes)||!s.days||typeof s.days!=='object'||Array.isArray(s.days))return false
- return s.cards.every(c=>str(c.term,120)&&c.term.trim()&&str(c.meaning,300)&&c.meaning.trim()&&str(c.example,1600)&&validDate(c.due)&&count(c.level)&&c.level<=5)
+ if(!s||!checkedProfile(s.profile)||!Array.isArray(s.cards)||!Array.isArray(s.notes)||!s.days||typeof s.days!=='object'||Array.isArray(s.days))return false
+ return s.cards.every(c=>(c.lastFocus===undefined||Number.isSafeInteger(c.lastFocus))&&str(c.term,120)&&c.term.trim()&&str(c.meaning,300)&&c.meaning.trim()&&str(c.example,1600)&&validDate(c.due)&&count(c.level)&&c.level<=5)
  &&s.notes.every(v=>str(v.a,1600)&&str(v.tip,4000)&&validDate(v.date))
  &&Object.entries(s.days).every(([k,v])=>validDate(k)&&count(v.turns)&&count(v.sessions)&&count(v.reviews))
 }
@@ -575,17 +588,18 @@ function bookmark(i){
 function editCard(card=null,example='',translation='',fromTalk=false){
  sheet(card?'Карточка':'В словарь','<div id="tokens"></div><form id="editCard"><label for="term">Слово или выражение</label><input id="term" lang="en" required maxlength="120" placeholder="look forward to"><label for="meaning">Перевод или смысл</label><input id="meaning" required maxlength="300" placeholder="ждать с нетерпением"><label for="example">Пример на английском</label><textarea id="example" maxlength="1600" lang="en"></textarea><button class="primary">Сохранить</button></form>')
  $('term').value=card?.term||'';$('meaning').value=card?.meaning||'';$('example').value=card?.example||example
+ bindTranslate(card)
  if(example){
  const tokens=$('tokens'),parts=example.match(/[A-Za-z]+(?:[’'-][A-Za-z]+)*/g)||[]
  tokens.before(addNode(document.createDocumentFragment(),'small','Нажми на одно или несколько слов'))
  for(const word of parts){
  const btn=addNode(tokens,'button',word,()=>{
  btn.setAttribute('aria-pressed',String(btn.getAttribute('aria-pressed')!=='true'))
- $('term').value=Array.from(tokens.querySelectorAll('[aria-pressed=true]'),e=>e.textContent).join(' ').slice(0,120)
+ $('term').value=Array.from(tokens.querySelectorAll('[aria-pressed=true]'),e=>e.textContent).join(' ').slice(0,120);$('term').oninput()
  })
  }
  }
- if(translation)tokens.after(addNode(document.createDocumentFragment(),'p',translation))
+ if(translation)$('tokens').after(addNode(document.createDocumentFragment(),'p',translation))
  $('editCard').onsubmit=e=>{
  e.preventDefault()
  const term=$('term').value.trim(),meaning=$('meaning').value.trim()
@@ -660,7 +674,7 @@ function progressPage(){
  addNode(box,'button','Добавить в словарь',()=>editCard(null,'',v.tip,true),'mini')
  }
  addNode(d,'h3','Данные на устройстве')
- addNode(d,'small','Статистика, карточки и фразы с исправлениями хранятся в этом браузере с момента обновления. Очистка данных сайта удалит их. Копия содержит личные фразы, без ключей и аудио.')
+ addNode(d,'small','Память Алекса, статистика, карточки и фразы с исправлениями хранятся в этом браузере с момента обновления. Очистка данных сайта удалит их. Копия содержит личные фразы, без ключей и аудио.')
  const actions=addNode(d,'div','',null,'pair')
  addNode(actions,'button','Скачать копию',()=>{
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({outLoud:1,data:study})],{type:'application/json'}));a.download='Out-Loud-'+dateKey()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
@@ -677,6 +691,93 @@ function progressPage(){
  }
  }catch{alert('Проверь файл копии и свободное место в браузере.')}
  }
+}
+
+let engineVersion=0,focusWords=[],usedWords=[]
+function checkedProfile(x){
+ return x===undefined||!!(x&&['memory','practice','translate'].every(k=>typeof x[k]==='boolean')&&typeof x.about==='string'&&x.about.length<=400&&Array.isArray(x.notes)&&x.notes.length<=8&&x.notes.every(v=>typeof v==='string'&&v.length<=130))
+}
+function profile(){
+ return study.profile??={memory:true,practice:true,translate:true,about:'',notes:[]}
+}
+function memoryPage(){
+ const p=profile()
+ sheet('Память Алекса','<small id="version"></small><label class="switch">Память между занятиями<input type="checkbox" id="memOn"></label><small>Профиль и до 8 заметок хранятся здесь и передаются выбранной модели. Алекс может ошибаться. Исправь неточности ниже.</small><h3>Мои интересы и цели</h3><textarea rows="3" maxlength="400" id="about" placeholder="Например, люблю кино. Хочу увереннее говорить о прошлом."></textarea><h3>Что запомнил Алекс</h3><textarea id="past" rows="5" placeholder="После разговора здесь появятся заметки."></textarea><small>По одной заметке на строку, до 130 знаков.</small><button class="mini" id="forget">Очистить заметки</button><label class="switch">Активный словарь<input type="checkbox" id="prOn"></label><small>Алекс получит до трёх выражений за разговор вместе с их значениями. Сначала берём слова к повторению.</small><label class="switch">Автоперевод<input type="checkbox" id="trOn"></label><small>Слово и пример отправляются в GigaChat, даже если выбран DeepSeek.</small><button class="primary" id="applyMemory">Сохранить</button>')
+ $('version').textContent=!code?'Подключи Алекса для использования функций.':engineVersion>=6?'Подключено · Alex-v6':engineVersion===5?'Обнови функцию до Alex-v6.':'Для работы нужна функция Alex-v6.'
+ $('about').value=p.about;$('past').value=p.notes.join('\n')
+ $('memOn').checked=p.memory;$('prOn').checked=p.practice;$('trOn').checked=p.translate
+ $('forget').onclick=()=>{$('past').value=''}
+ $('applyMemory').onclick=()=>{
+ const notes=$('past').value.split('\n').map(s=>s.trim()).filter(Boolean)
+ if(notes.length>8||notes.some(v=>v.length>130))return alert('Можно сохранить до 8 строк по 130 знаков.')
+ Object.assign(p,{notes,about:$('about').value.trim(),memory:$('memOn').checked,practice:$('prOn').checked,translate:$('trOn').checked})
+ if(!p.practice)focusWords=[]
+ saveStudy();d.close()
+ }
+}
+function selectFocus(){
+ usedWords=[];focusWords=[]
+ if(!profile().practice)return
+ const pool=study.cards.slice().sort((a,b)=>Number(b.due<=dateKey())-Number(a.due<=dateKey())||(a.lastFocus||0)-(b.lastFocus||0)||a.due.localeCompare(b.due))
+ for(const c of pool){
+ if(!focusWords.some(x=>x.term.toLowerCase()===c.term.toLowerCase()))focusWords.push(c)
+ if(focusWords.length===3)break
+ }
+}
+function tutorContext(turns){
+ if(!turns.length)return {}
+ const p=profile(),payload={}
+ if(p.memory)payload.memory=[p.about,...p.notes].filter(Boolean).join('\n')
+ const idx=turns.length===1&&turns[0][0]==='What shall we explore together?'?-1:answers.length
+ const c=focusWords[Math.floor(idx/2)]
+ if(p.practice&&idx>=0&&idx%2===0&&c&&!usedWords.includes(c.term))payload.practice=c.term+' — '+c.meaning.slice(0,130)
+ return payload
+}
+function rememberTurn(data,answer){
+ const p=profile(),line=typeof data.memory==='string'?data.memory.trim().replace(/\s+/g,' ').slice(0,130):''
+ if(p.memory&&line&&line!=='null'&&!p.notes.includes(line))p.notes=[line,...p.notes].slice(0,8)
+ if(data.version!==6||!p.practice)return
+ const idx=answers.length
+ if(idx%2===0&&focusWords[idx/2])focusWords[idx/2].lastFocus=Date.now()
+ const clean=s=>' '+s.toLowerCase().replace(/’/g,"'").replace(/[^a-z0-9'а-яё]+/gi,' ').trim()+' '
+ for(const c of focusWords)if(!usedWords.includes(c.term)&&clean(answer).includes(clean(c.term)))usedWords.push(c.term)
+}
+let lookupQueue=Promise.resolve()
+function bindTranslate(card){
+ const term=$('term'),meaning=$('meaning'),example=$('example')
+ const msg=document.createElement('small');msg.setAttribute('role','status');meaning.after(msg)
+ let timer,revision=0,manual=!!card,autoValue='',controller
+ function change(){
+ clearTimeout(timer);const ticket=++revision
+ const word=term.value.trim(),context=example.value.trim()
+ if(!manual&&autoValue===meaning.value)meaning.value=''
+ msg.textContent=''
+ if(manual||!word||!profile().translate)return
+ if(!code){msg.textContent='Для перевода подключи Алекса.';return}
+ msg.textContent='Перевод через GigaChat…'
+ const valid=()=>ticket===revision&&term.isConnected&&d.open&&!manual&&term.value.trim()===word
+ timer=setTimeout(()=>{
+ lookupQueue=lookupQueue.then(async()=>{
+ if(!valid())return
+ try{
+ for(let attempt=0;attempt<2;attempt++){
+ if(!valid())return
+ controller=new AbortController()
+ try{
+ const result=await requestAlex(server,code,[],controller,false,{action:'translate',term:word,example:context})
+ if(!valid())return
+ if(!result.meaning){msg.textContent='Для перевода обнови функцию до Alex-v6.';return}
+ meaning.value=autoValue=result.meaning;msg.textContent='GigaChat · Перевод можно изменить';return
+ }catch(e){if(attempt||e.message!==errors.busy)throw e;await new Promise(r=>setTimeout(r,1400))}
+ }
+ }catch(e){if(valid())msg.textContent=e.message+' Можно ввести перевод вручную.'}
+ })
+ },700)
+ }
+ term.oninput=()=>{manual=false;meaning.value='';change()}
+ example.oninput=change
+ meaning.oninput=()=>{manual=true;revision++;clearTimeout(timer);msg.textContent=''}
+ d.addEventListener('close',()=>{clearTimeout(timer);controller?.abort()},{once:true})
 }
 
 home()
